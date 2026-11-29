@@ -10,6 +10,7 @@ data/status.json 을 고친 뒤 이 스크립트를 돌리면 data/status.js 가
   python3 update_dashboard.py --set-badge dev "가동 중" green
 """
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -89,9 +90,17 @@ def main():
     js = "window.OFFICE_STATUS = " + json.dumps(data, ensure_ascii=False, indent=2) + ";\n"
     OUT.write_text(js, encoding="utf-8")
 
+    # index.html 이 예전 status.js 캐시를 물지 않도록 내용 해시를 붙인다.
+    ver = hashlib.sha1(js.encode("utf-8")).hexdigest()[:8]
+    html_path = ROOT / "index.html"
+    html = html_path.read_text(encoding="utf-8")
+    html_new = re.sub(r'src="data/status\.js(?:\?v=[0-9a-f]+)?"', f'src="data/status.js?v={ver}"', html)
+    if html_new != html:
+        html_path.write_text(html_new, encoding="utf-8")
+
     n_parts = len(data["parts"])
     n_week = len(data["week"]["items"])
-    print(f"빌드 완료 → {OUT.relative_to(ROOT)} (파트 {n_parts} · 주간 항목 {n_week} · 스냅샷 {data['snapshot']})")
+    print(f"빌드 완료 → {OUT.relative_to(ROOT)} (파트 {n_parts} · 주간 항목 {n_week} · 스냅샷 {data['snapshot']} · v={ver})")
     print("민감정보 없음 ✓  ·  커밋 후 푸시하면 페이지에 반영돼요.")
 
 
