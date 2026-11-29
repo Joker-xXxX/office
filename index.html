@@ -289,7 +289,7 @@
       <span class="hint" id="mapHint">핀을 눌러 이동</span>
     </div>
     <div class="map-stage" id="mapStage">
-      <img id="mapImg" src="assets/office-map.png" alt="" />
+      <img id="mapImg" src="assets/office-map.webp" alt="" />
     </div>
   </section>
 
@@ -316,7 +316,7 @@
   <button class="close" id="sheetClose" type="button">닫기</button>
 </div>
 
-<script src="data/status.js?v=076e446b"></script>
+<script src="data/status.js?v=5f2567f1"></script>
 <script>
 (function () {
   var D = window.OFFICE_STATUS;
@@ -346,6 +346,7 @@
   $('mapTitle').textContent = D.map.title;
   $('mapHint').textContent = D.map.hint;
   $('mapImg').alt = D.map.alt;
+  if (D.map.image) $('mapImg').src = D.map.image;
   var stage = $('mapStage');
   var pinEls = {};
   D.pins.forEach(function (p) {

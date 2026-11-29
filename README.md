@@ -4,7 +4,7 @@
 모바일 화면에 맞춰 만들었어요.
 
 - 페이지: https://joker-xxxx.github.io/office/
-- 구성: `index.html` (한 장) · `data/status.json` (내용 원본) · `data/status.js` (빌드 결과) · `assets/office-map.png` (오피스 맵 일러스트)
+- 구성: `index.html` (한 장) · `data/status.json` (내용 원본) · `data/status.js` (빌드 결과) · `assets/office-map.webp` (오피스 맵 · 원본은 `assets/office-map.png`)
 
 ## 쓰는 법
 
