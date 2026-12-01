@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f3d5c">
+<title>Storytoob 매장 관리</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f3d5c'/%3E%3Cpath d='M18 40V24h6v16zm11 0V18h6v22zm11 0V28h6v12z' fill='%235eead4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<div id="boot" class="boot">
+  <div class="boot-card">
+    <div class="boot-mark">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0f3d5c"/><path d="M18 40V24h6v16zm11 0V18h6v22zm11 0V28h6v12z" fill="#5eead4"/></svg>
+    </div>
+    <h1 class="boot-title">Storytoob 매장 관리</h1>
+    <p class="boot-sub" id="boot-msg">매장 데이터를 불러오는 중…</p>
+    <div class="boot-bar"><span id="boot-fill"></span></div>
+    <p class="boot-fine" id="boot-fine">최초 1회만 내려받으며, 이후에도 이 기기 안에서만 동작합니다.</p>
+    <button id="boot-retry" class="btn btn-primary" hidden>다시 시도</button>
+  </div>
+</div>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0f3d5c"/><path d="M18 40V24h6v16zm11 0V18h6v22zm11 0V28h6v12z" fill="#5eead4"/></svg>
+      </span>
+      <span class="brand-text">
+        <strong>Storytoob 매장 관리</strong>
+        <small id="brand-sub">전국 매장 대장 · 방문 기록 · DingTalk 대조</small>
+      </span>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="화면 전환">
+      <button class="tab is-active" role="tab" data-view="list" aria-selected="true">매장 목록</button>
+      <button class="tab" role="tab" data-view="map" aria-selected="false">근처 매장 지도</button>
+      <button class="tab" role="tab" data-view="import" aria-selected="false">매장 파일 추가</button>
+      <button class="tab" role="tab" data-view="guide" aria-selected="false">사용 가이드</button>
+    </nav>
+    <div class="topbar-right">
+      <span class="save-dot" id="save-state" title="변경 사항은 이 기기에 자동 저장됩니다">자동 저장</span>
+      <button class="btn btn-ghost" id="btn-export-top" title="현재 상태를 반영한 전체 CSV 내려받기">CSV 백업</button>
+    </div>
+  </div>
+</header>
+
+<main class="main">
+
+  <!-- ============ 매장 목록 ============ -->
+  <section class="view" id="view-list" role="tabpanel">
+    <div class="stats" id="stats">
+      <article class="stat stat-total">
+        <span class="stat-label">전체 매장</span>
+        <strong class="stat-value" id="stat-total">–</strong>
+        <span class="stat-note" id="stat-total-note">Storytoob 원본 기준</span>
+      </article>
+      <article class="stat stat-visited">
+        <span class="stat-label">방문 기록 있음</span>
+        <strong class="stat-value" id="stat-visited">–</strong>
+        <span class="stat-note" id="stat-visited-note">전체 대비 0.0%</span>
+      </article>
+      <article class="stat stat-unvisited">
+        <span class="stat-label">미방문 표시</span>
+        <strong class="stat-value" id="stat-unvisited">–</strong>
+        <span class="stat-note" id="stat-unvisited-note">남은 방문 대상</span>
+      </article>
+      <article class="stat stat-ding">
+        <span class="stat-label">DingTalk 확인</span>
+        <strong class="stat-value" id="stat-ding">–</strong>
+        <span class="stat-note" id="stat-ding-note">미확인 –</span>
+      </article>
+      <article class="stat stat-verify">
+        <span class="stat-label">업체 확인</span>
+        <strong class="stat-value" id="stat-verify">–</strong>
+        <span class="stat-note" id="stat-verify-note">미조회 –</span>
+      </article>
+    </div>
+
+    <div class="toolbar">
+      <div class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 1 1-4.6 13.4l-3.2 3.2-1.4-1.4 3.2-3.2A7.5 7.5 0 0 1 10.5 3zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z"/></svg>
+        <input id="search" type="search" placeholder="매장명 또는 주소 검색 (예: 노벨 홀딩스, 냉정로)" autocomplete="off" spellcheck="false" aria-label="매장명 또는 주소 검색">
+        <button class="search-clear" id="search-clear" hidden aria-label="검색어 지우기">✕</button>
+      </div>
+      <div class="selects">
+        <label class="sel">
+          <span>시·군·구</span>
+          <select id="filter-gu"></select>
+        </label>
+        <label class="sel">
+          <span>동</span>
+          <select id="filter-dong"></select>
+        </label>
+      </div>
+    </div>
+
+    <div class="rowline">
+      <div class="segmented" id="filter-mode" role="group" aria-label="방문 상태 필터">
+        <button class="seg is-active" data-mode="all">전체</button>
+        <button class="seg" data-mode="visited">방문 기록 있음</button>
+        <button class="seg" data-mode="unvisited">미방문 표시</button>
+        <button class="seg" data-mode="dingtalk">DingTalk 확인</button>
+      </div>
+      <div class="chips" id="chips">
+        <button class="chip" data-chip="alipay">알리페이 가맹</button>
+        <button class="chip" data-chip="coords">좌표 있음</button>
+        <button class="chip" data-chip="memo">메모 있음</button>
+        <button class="chip" data-chip="changed">수정한 곳만</button>
+        <button class="chip chip-reset" id="filter-reset" hidden>필터 초기화</button>
+      </div>
+    </div>
+
+    <div class="region" id="region" hidden>
+      <div class="region-head">
+        <strong id="region-title">지역</strong>
+        <span id="region-summary" class="region-summary"></span>
+      </div>
+      <div class="region-bar"><span id="region-fill"></span></div>
+      <div class="region-row">
+        <span id="region-percent" class="region-percent">0%</span>
+        <span id="region-detail" class="muted"></span>
+      </div>
+      <div class="region-dongs" id="region-dongs"></div>
+    </div>
+
+    <div class="listbar">
+      <span id="list-count" class="list-count">–</span>
+      <span id="area-chip" class="chip chip-area" hidden>지도 범위 내 <b id="area-count">0</b>곳 <span class="chip-x" id="area-clear">✕</span></span>
+      <span class="list-tools">
+        <span class="muted" id="list-timing"></span>
+        <button class="btn btn-ghost btn-sm" id="btn-export-xlsx" title="현재 목록을 Excel 파일로 내려받기">Excel 저장</button>
+        <button class="btn btn-ghost btn-sm" id="btn-export">변경 반영 CSV</button>
+      </span>
+    </div>
+
+    <div class="vlist" id="vlist" tabindex="0">
+      <div class="vlist-sizer" id="vlist-sizer"></div>
+      <div class="vlist-rows" id="vlist-rows"></div>
+      <div class="vlist-empty" id="vlist-empty" hidden>
+        <strong>조건에 맞는 매장이 없습니다</strong>
+        <span>검색어나 필터를 바꿔 보세요.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 근처 매장 지도 ============ -->
+  <section class="view" id="view-map" role="tabpanel" hidden>
+    <div class="map-layout">
+      <aside class="map-panel">
+        <div class="map-controls">
+          <h2 class="panel-title">지도 범위</h2>
+          <label class="field">
+            <span>구·동 선택</span>
+            <select id="map-region"></select>
+          </label>
+          <label class="field">
+            <span>업체 확인</span>
+            <select id="map-verify">
+              <option value="confirmed">확인된 매장 (한 곳 이상 일치)</option>
+              <option value="naver">네이버 확인</option>
+              <option value="google">구글 확인</option>
+              <option value="both">양쪽 확인</option>
+              <option value="all">확인 전 매장도 보기</option>
+            </select>
+          </label>
+          <button class="chip chip-wide" id="map-include-unverified" aria-pressed="false">확인 전 매장도 보기</button>
+          <div class="btn-row">
+            <button class="btn btn-primary" id="map-geo">내 위치</button>
+            <button class="btn btn-ghost" id="map-fit">범위 맞추기</button>
+          </div>
+          <p class="panel-note" id="map-center-note">기준: 부산 시청 일대 · 지도 경계 안 매장을 정확히 집계합니다</p>
+        </div>
+
+        <div class="map-legend">
+          <h2 class="panel-title">상태별 색상</h2>
+          <ul>
+            <li><i class="dot" style="background:#15803d"></i>네이버·구글 상호·주소 일치</li>
+            <li><i class="dot" style="background:#d97706"></i>확인 필요</li>
+            <li><i class="dot" style="background:#dc2626"></i>폐업·이전 표시</li>
+            <li><i class="dot" style="background:#64748b"></i>일치 결과 없음</li>
+            <li><i class="dot" style="background:#c3ced9"></i>미조회 (확인 전)</li>
+            <li><i class="dot dot-ring"></i>방문 완료 (파란 테두리)</li>
+            <li><i class="dot dot-cluster"></i>묶인 매장 (숫자)</li>
+          </ul>
+          <p class="panel-note">현재 목록 필터(검색·구·동·방문 상태)와 아래 업체 확인 필터가 지도에 그대로 적용됩니다.</p>
+        </div>
+
+        <div class="map-status" id="map-status">지도를 준비하는 중…</div>
+        <div id="map-stats" hidden></div>
+      </aside>
+      <div class="map-canvas-wrap">
+        <div id="map" class="map-canvas"></div>
+
+        <div class="map-tools" id="map-tools">
+          <div class="map-badge"><b id="map-badge-n">0</b><span>곳 · 현재 범위</span></div>
+          <button class="mtool" id="map-geo2" title="현재 위치로 이동">📍 내 위치</button>
+          <button class="mtool" id="map-search-area" title="지금 보이는 지역의 매장을 목록으로"><span class="lbl-full">이 지역에서 검색</span><span class="lbl-short">이 지역 검색</span></button>
+          <div class="map-zoom">
+            <button id="map-zin" aria-label="확대">+</button>
+            <button id="map-zout" aria-label="축소">−</button>
+          </div>
+          <div class="map-exact" id="map-exact">집계 준비 중</div>
+        </div>
+
+        <div class="map-legend-bar">
+          <span><i class="dot" style="background:#15803d"></i>일치</span>
+          <span><i class="dot" style="background:#d97706"></i>확인 필요</span>
+          <span><i class="dot" style="background:#dc2626"></i>폐업·이전</span>
+          <span><i class="dot" style="background:#64748b"></i>결과 없음</span>
+          <span><i class="dot" style="background:#c3ced9"></i>미조회</span>
+        </div>
+
+        <div class="map-empty" id="map-empty" hidden>
+          <strong>확인된 매장이 0곳입니다</strong>
+          <span id="map-empty-sub">(미조회 248,379곳)</span>
+          <button class="btn btn-primary" id="map-empty-btn">확인 전 매장도 보기 켜기</button>
+          <p class="map-empty-fine">네이버·구글에서 상호·주소가 일치한 매장만 기본 표시합니다.</p>
+        </div>
+
+        <div class="map-sheet" id="map-sheet" hidden>
+          <div class="sheet-head">
+            <div class="sheet-title-wrap">
+              <strong id="sheet-title">이 묶음</strong>
+              <span id="sheet-range"></span>
+            </div>
+            <div class="sheet-actions">
+              <button class="abtn" id="sheet-zoom">확대</button>
+              <button class="abtn" id="sheet-close" aria-label="닫기">✕</button>
+            </div>
+          </div>
+          <div class="sheet-list" id="sheet-list"></div>
+        </div>
+
+        <div class="map-hint" id="map-hint" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 매장 파일 추가 ============ -->
+  <section class="view" id="view-import" role="tabpanel" hidden>
+    <div class="import-wrap">
+      <div class="card">
+        <h2 class="card-title">매장 파일 추가 · DingTalk 대조</h2>
+        <p class="card-desc">Storytoob 추가 내보내기나 DingTalk 대조 결과 파일(CSV / XLSX)을 올리면 기존 <strong id="import-base-count">248,379</strong>건과 <strong>id</strong> 또는 <strong>매장명+주소</strong> 기준으로 중복 없이 병합합니다. 같은 id가 있으면 값만 갱신됩니다.</p>
+        <div class="drop" id="drop" tabindex="0" role="button" aria-label="파일 선택 또는 드래그 앤 드롭">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l5 5h-3.5v6h-3V8H7l5-5zM5 15h2v4h10v-4h2v6H5v-6z"/></svg>
+          <strong>파일을 여기로 끌어다 놓거나 눌러서 선택</strong>
+          <span>.csv .xlsx .xls · 최대 50MB</span>
+          <input type="file" id="file" accept=".csv,.xlsx,.xls,text/csv" hidden>
+        </div>
+        <div class="import-result" id="import-result" hidden></div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">인식하는 열 이름</h2>
+        <div class="table-wrap">
+          <table class="cols">
+            <thead><tr><th>항목</th><th>인식하는 열 이름(예)</th></tr></thead>
+            <tbody>
+              <tr><td>매장 id</td><td>id, store_id, 매장코드</td></tr>
+              <tr><td>매장명</td><td>name, store_name, 매장명, 상호명</td></tr>
+              <tr><td>주소</td><td>address, addr, 주소, 도로명주소</td></tr>
+              <tr><td>좌표</td><td>lat / lng, 위도 / 경도</td></tr>
+              <tr><td>업종</td><td>category, 업종, 업태</td></tr>
+              <tr><td>결제</td><td>alipay, zeropay, 알리페이, 제로페이</td></tr>
+              <tr><td>방문</td><td>visited, 방문, 방문여부 (1/0, Y/N, 완료/미방문)</td></tr>
+              <tr><td>DingTalk</td><td>dingtalk, dingtalk_status, 딩톡상태, 확인상태</td></tr>
+              <tr><td>DingTalk 최초 등록일</td><td>created_at, 최초등록일, 등록일</td></tr>
+              <tr><td>네이버 확인</td><td>naver, naver_status, 네이버, 네이버상태</td></tr>
+              <tr><td>구글 확인</td><td>google, google_status, 구글, 구글상태</td></tr>
+              <tr><td>확인 기준</td><td>basis, 확인기준, 확인메모</td></tr>
+              <tr><td>장소 ID·링크</td><td>naver_place, google_place, 네이버장소ID, 구글장소ID</td></tr>
+              <tr><td>지도 등록·현장 확인</td><td>map_reg, field, 지도등록, 현장운영</td></tr>
+              <tr><td>메모</td><td>memo, note, 메모, 비고</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="panel-note">DingTalk 값은 <code>확인됨</code> / <code>확인 불가</code> / <code>미확인</code>, 업체 확인 값은 <code>일치</code> / <code>결과 없음</code> / <code>폐업</code> / <code>확인 필요</code> / <code>미조회</code> 또는 0~4 숫자로 해석합니다. 최초 등록일은 <code>2025-03-05</code>·<code>2025.3.5</code>·<code>2025년 3월 5일</code> 형식을 인식합니다.</p>
+        <p class="panel-note"><strong>병합 순서</strong> — ① 매장 ID → ② 상호명+주소 정확 일치 → ③ 애매한 후보(상호만 같거나 주소만 같음)는 <strong>새로 추가하지 않고 검토 대상으로 표시</strong>합니다.</p>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">최근 반영 내역</h2>
+        <div id="import-log" class="import-log"><p class="muted">아직 반영한 파일이 없습니다.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 사용 가이드 ============ -->
+  <section class="view" id="view-guide" role="tabpanel" hidden>
+    <div class="guide-wrap">
+      <div class="card">
+        <h2 class="card-title">이 앱에 대하여</h2>
+        <p class="card-desc">Storytoob 매장 대장 <strong>248,379건</strong>을 브라우저에 내장해, 네트워크 없이도 목록·검색·지도·기록을 쓸 수 있게 만든 현장용 도구입니다. 원본 CSV는 <code>work/storytoob/storytoob_all_stores.csv</code>이며, 빌드 스크립트가 <code>public/data/stores.bin.gz</code>(약 5.3MB)로 압축해 앱에 넣습니다.</p>
+        <ul class="guide-list">
+          <li><strong>데이터는 이 기기 안에만</strong> 있습니다. 서버 업로드·클라우드 전송이 없고, 수정 내용은 브라우저 IndexedDB에 저장됩니다.</li>
+          <li>앱을 열면 248,379건을 1~2초 안에 자동으로 불러옵니다.</li>
+          <li>모든 수치는 반올림 없이 정확한 정수로 표시합니다.</li>
+          <li>지도는 <strong>현재 지도 경계 안 + 현재 필터 일치 + 좌표 보유</strong> 매장만 집계합니다. 마커를 잘라내지 않으므로 <strong>클러스터 숫자 합 + 단독 핀 수 = 현재 범위 전체 건수</strong>가 항상 일치합니다.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">업체 확인 (네이버지도 · 구글맵)</h2>
+        <p class="card-desc">매장마다 네이버 결과와 구글 결과를 5가지 상태로 저장합니다. 초기값은 모두 <strong>미조회</strong>이며, 확인하지 않은 매장은 절대 '확인됨'으로 바뀌지 않습니다.</p>
+        <ul class="guide-list">
+          <li><strong>상태</strong> — 미조회 / 상호·주소 일치 / 일치 결과 없음 / 폐업·이전 표시 / 확인 필요</li>
+          <li><strong>함께 저장되는 값</strong> — 확인 기준(메모), 확인 시각, 장소 ID·링크, 지도 등록 확인, 현장 운영 확인, 위치 정확도(원본 좌표 / 일치 건물 좌표 / 현장 확인 위치)</li>
+          <li><strong>지도 기본 필터</strong> — 네이버 또는 구글 중 한 곳 이상이 '상호·주소 일치'인 매장만 표시하고, 폐업·이전은 기본 제외합니다. <em>네이버 확인 / 구글 확인 / 양쪽 확인 / 확인 전 매장도 보기</em>로 바꿀 수 있습니다.</li>
+          <li><strong>처음엔 0곳</strong> — 아직 확인한 매장이 없으므로 지도에 <em>확인된 매장이 0곳입니다</em> 안내와 <em>확인 전 매장도 보기 켜기</em> 버튼이 뜹니다. 버튼을 누르면 좌표가 있는 247,713곳이 바로 보입니다.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">공식 API 연동 전 확인 사항</h2>
+        <p class="card-desc">지금은 공식 지역 검색 API 키가 없어 <strong>수동 확인</strong>만 가능합니다. API를 붙일 때는 아래를 먼저 승인받아 주세요.</p>
+        <ul class="guide-list">
+          <li><strong>네이버 지역 검색 API</strong> — 일 25,000회 무료 한도(초과 시 호출 실패). 248,379건 전수 조회는 약 10일 분량입니다.</li>
+          <li><strong>Google Places API</strong> — Text Search·Place Details는 호출당 과금(무료 크레딧 초과 시 비용 발생). 전수 조회 전 반드시 비용 승인 필요.</li>
+          <li><strong>10~20건 샘플 검증</strong> — ① 무작위 20건 추출 → ② 네이버·구글 결과와 상호/주소 대조 → ③ 일치율·오탐(폐업 미표시) 기록 → ④ 기준 확정 후 확대. 샘플 결과는 CSV로 남겨 기준선으로 씁니다.</li>
+          <li><strong>비용 없이 먼저</strong> — 키가 없어도 매장 카드에서 네이버지도·구글맵 검색 링크를 열어 결과를 보고, 상태·기준을 저장하면 됩니다.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">자주 쓰는 동작</h2>
+        <ul class="guide-list">
+          <li><strong>원터치 복사</strong> — 카드의 <em>이름 복사</em> / <em>주소 복사</em> 버튼. 복사되면 화면 위에 알림이 뜹니다.</li>
+          <li><strong>현장 방문 기록</strong> — 카드의 <em>방문완료</em> 버튼을 누르면 즉시 저장되고, 새로고침해도 유지됩니다. 통계·지역 진행률도 함께 바뀝니다.</li>
+          <li><strong>업체 확인</strong> — 카드의 <em>업체 확인</em> 버튼에서 네이버·구글 상태와 기준을 저장합니다. 저장하면 카드와 지도 색이 바로 바뀝니다.</li>
+          <li><strong>DingTalk 대조</strong> — 카드의 상태 선택에서 <em>확인됨</em> / <em>확인 불가</em> / <em>미확인</em>을 고릅니다.</li>
+          <li><strong>DingTalk 최초 등록일</strong> — 대조 CSV에 최초 등록일 열이 있으면 <code>2025년 3월 5일</code> 형식으로 표시합니다. 방문일·업데이트일로 대신하지 않으며, 없거나 불완전하면 <em>미확인</em>입니다.</li>
+          <li><strong>지도에서 이 지역만 보기</strong> — 지도의 <em>이 지역에서 검색</em>을 누르면 지금 보이는 경계가 목록 필터로 고정됩니다. 목록 위 칩의 ✕로 해제합니다.</li>
+          <li><strong>CSV 백업</strong> — 상단 <em>CSV 백업</em> 버튼으로 방문·DingTalk·메모·업체 확인 결과가 모두 반영된 전체 248,379행을 내려받습니다(Excel에서 바로 열림).</li>
+          <li><strong>Excel 저장</strong> — 목록의 <em>Excel 저장</em> 버튼은 지금 보고 있는 목록(필터·검색 결과)을 .xlsx로 저장합니다. 최대 30,000행까지이며, 그보다 많으면 앞 30,000행만 담고 알려 줍니다.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">파일 병합 규칙</h2>
+        <ul class="guide-list">
+          <li><strong>1순위 매장 ID</strong> — 같은 ID가 있으면 값만 갱신합니다.</li>
+          <li><strong>2순위 상호명+주소 정확 일치</strong> — 정규화(공백 제거) 후 완전히 같을 때만 매칭합니다.</li>
+          <li><strong>애매한 후보</strong> — 상호만 같거나 주소만 같은 경우는 새로 추가하지 않고 <em>검토 대상(애매한 후보)</em>으로 따로 모아 보여줍니다. 확인 후 직접 정리해 주세요.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">만들어 둔 상태</h2>
+        <div class="kv" id="guide-stats"></div>
+        <div class="btn-row">
+          <button class="btn btn-ghost" id="btn-export-guide">전체 CSV 백업</button>
+          <button class="btn btn-danger-ghost" id="btn-reset-local">이 기기의 수정 내용 초기화</button>
+        </div>
+        <p class="panel-note">초기화는 이 브라우저에 저장된 방문·DingTalk·메모·업체 확인·추가 매장만 지우고 원본 248,379건은 그대로 둡니다.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast-wrap" id="toasts" aria-live="polite"></div>
+
+<dialog id="memo-dialog" class="dialog">
+  <form method="dialog" id="memo-form">
+    <h3>메모</h3>
+    <p class="dialog-sub" id="memo-sub"></p>
+    <textarea id="memo-text" rows="5" placeholder="예: 사장님 성함 / 재방문 시 확인할 점"></textarea>
+    <div class="dialog-actions">
+      <button value="cancel" class="btn btn-ghost">취소</button>
+      <button value="save" class="btn btn-primary" id="memo-save">저장</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="verify-dialog" class="dialog dialog-wide">
+  <form method="dialog" id="verify-form">
+    <h3>업체 확인</h3>
+    <p class="dialog-sub" id="verify-sub"></p>
+    <div class="vform">
+      <label class="field">
+        <span>네이버지도 결과</span>
+        <select id="v-naver"></select>
+      </label>
+      <label class="field">
+        <span>구글맵 결과</span>
+        <select id="v-google"></select>
+      </label>
+      <label class="field field-wide">
+        <span>확인 기준·메모</span>
+        <input id="v-basis" type="text" placeholder="예: 도로명주소·상호 동일 / 사장님 확인">
+      </label>
+      <label class="field">
+        <span>네이버 장소 ID·링크</span>
+        <input id="v-naver-place" type="text" placeholder="예: 1234567890 또는 URL">
+      </label>
+      <label class="field">
+        <span>구글 장소 ID·링크</span>
+        <input id="v-google-place" type="text" placeholder="예: ChIJ...|Place ID 또는 URL">
+      </label>
+      <label class="field">
+        <span>지도 등록 확인</span>
+        <select id="v-mapreg"></select>
+      </label>
+      <label class="field">
+        <span>현장 운영 확인</span>
+        <select id="v-field"></select>
+      </label>
+      <label class="field">
+        <span>위치 정확도</span>
+        <select id="v-coord"></select>
+      </label>
+      <p class="panel-note field-wide" id="v-note"></p>
+    </div>
+    <div class="dialog-links">
+      <a id="v-open-naver" class="abtn" target="_blank" rel="noopener">네이버지도 검색 열기</a>
+      <a id="v-open-google" class="abtn" target="_blank" rel="noopener">구글맵 검색 열기</a>
+      <a id="v-open-road" class="abtn" target="_blank" rel="noopener">로드뷰</a>
+      <button type="button" class="abtn" id="v-use-geo">현재 위치를 현장 좌표로</button>
+    </div>
+    <div class="dialog-actions">
+      <button value="cancel" class="btn btn-ghost">취소</button>
+      <button value="save" class="btn btn-primary" id="v-save">저장</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="export-overlay" id="export-overlay" hidden>
+  <div class="export-box">
+    <strong>CSV 만드는 중…</strong>
+    <span id="export-msg">248,379행을 정리하고 있습니다.</span>
+    <div class="boot-bar"><span id="export-fill"></span></div>
+  </div>
+</div>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="vendor/xlsx/xlsx.full.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
