@@ -352,23 +352,7 @@ function projectPoint(lat, lng) {
   };
 }
 
-/** 화면 픽셀 → 육각형 axial 좌표(외접원 반지름 R, 꼭짓점이 위아래인 pointy-top) */
-function hexAxial(X, Y, R) {
-  const fq = (SQ3 / 3) * X / R - Y / (3 * R);
-  const fr = (2 / 3) * Y / R;
-  const fs = -fq - fr;
-  let q = Math.round(fq), r = Math.round(fr), s = Math.round(fs);
-  const dq = Math.abs(q - fq), dr = Math.abs(r - fr), dsv = Math.abs(s - fs);
-  if (dq > dr && dq > dsv) q = -r - s;
-  else if (dr > dsv) r = -q - s;
-  return [q, r];
-}
-
-function hexKey(q, r) {
-  // q ≤ 약 195만, |r| ≤ 약 224만 (줌 19) → 정수 1e7 간격으로 충돌 없이 묶인다
-  return q * 1e7 + r;
-}
-
+/** 육각형 중심 픽셀 좌표(외접원 반지름 R, 꼭짓점이 위아래인 pointy-top) */
 function hexCenterPx(q, r, R) {
   return { x: R * SQ3 * (q + r / 2), y: R * 1.5 * r };
 }
@@ -385,6 +369,9 @@ function computeCells() {
   const x0 = nw.x * scale, y0 = nw.y * scale, x1 = se.x * scale, y1 = se.y * scale;
 
   const R = hexRadius();
+  const kq = SQ3 / (3 * R);
+  const kr = 2 / (3 * R);
+  const ky = 1 / (3 * R);
   const mode = state.mapVerify;
   const N = state.matchCount;
   const M = state.matches;
@@ -400,13 +387,20 @@ function computeCells() {
     if (X < x0 || X > x1 || Y < y0 || Y > y1) continue;
     if (!verifyPass(ds, i, mode)) { excluded++; continue; }
     total++;
-    const [q, r] = hexAxial(X, Y, R);
-    const key = hexKey(q, r);
+    // 화면 픽셀 → 육각형 axial 좌표(할당 없이 인라인으로 계산 — 24만 건도 빠르게)
+    const fq = kq * X - ky * Y;
+    const fr = kr * Y;
+    const fs = -fq - fr;
+    let rq = Math.round(fq), rr = Math.round(fr), rs = Math.round(fs);
+    const dq = Math.abs(rq - fq), dr = Math.abs(rr - fr), dsv = Math.abs(rs - fs);
+    if (dq > dr && dq > dsv) rq = -rr - rs;
+    else if (dr > dsv) rr = -rq - rs;
+    const key = rq * 1e7 + rr;
     const la = latArr[i], ln = lngArr[i];
     const c = cells.get(key);
     if (!c) {
       cells.set(key, {
-        n: 1, first: i, key, q, r, list: [i],
+        n: 1, first: i, key, q: rq, r: rr, list: [i],
         lat: la, lng: ln,
         minLat: la, maxLat: la, minLng: ln, maxLng: ln,
       });
