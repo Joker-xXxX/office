@@ -92,6 +92,72 @@ function cardHtml(i) {
   </div>`;
 }
 
+/* ---------- 지도 아래 목록용 카드 (팝업 대신 한 손 조작) ---------- */
+export function mapCardHtml(i, { distance = null } = {}) {
+  const ds = state.ds;
+  const key = String(ds.ids[i]);
+  const visited = ds.isVisited(i);
+  const name = ds.nameOf(i);
+  const addr = ds.addrOf(i);
+  const lat = ds.lat[i], lng = ds.lng[i];
+  const dist = distance == null ? '' : (distance < 1000 ? `${Math.round(distance)}m` : `${(distance / 1000).toFixed(1)}km`);
+  return `<div class="mcard mcard-map${visited ? ' is-visited' : ''}" data-i="${i}" data-key="${escapeHtml(key)}">
+    <div class="mcard-top">
+      <span class="mcard-name" title="${escapeHtml(name)}">${escapeHtml(name)}</span>
+      ${dist ? `<span class="mcard-dist" title="내 위치에서의 거리">${dist}</span>` : ''}
+      <span class="mcard-id">#${escapeHtml(key)}</span>
+    </div>
+    <div class="mcard-addr" title="${escapeHtml(addr)}">${escapeHtml(addr || '주소 정보 없음')}</div>
+    <div class="mcard-meta">
+      <span>${escapeHtml(ds.guOf(i))}</span><span class="sep">·</span>
+      <span>${escapeHtml(ds.dongOf(i))}</span><span class="sep">·</span>
+      <span class="mcard-cat" style="overflow:hidden;text-overflow:ellipsis">${escapeHtml(ds.catOf(i))}</span>
+      <span class="mcard-tags">
+        ${visited ? '<span class="tag tag-visit">방문완료</span>' : '<span class="tag tag-unvisit">미방문</span>'}
+        ${ds.hasAlipay(i) ? '<span class="tag tag-alipay">알리페이</span>' : ''}
+      </span>
+    </div>
+    <div class="vrow">
+      ${badge('네이버', ds.naverOf(i))}
+      ${badge('구글', ds.googleOf(i))}
+    </div>
+    <div class="mcard-actions">
+      <button class="abtn" data-act="copy-name" title="상호 복사">이름 복사</button>
+      <button class="abtn" data-act="copy-addr" title="주소 복사">주소 복사</button>
+      <a class="abtn" data-act="naver" href="${escapeHtml(naverUrl(name, addr, lat, lng))}" target="_blank" rel="noopener">네이버지도</a>
+      <a class="abtn" data-act="kakao" href="${escapeHtml(kakaoUrl(name, addr, lat, lng))}" target="_blank" rel="noopener">카카오 길찾기</a>
+      <a class="abtn" data-act="google" href="${escapeHtml(googleUrl(name, addr, lat, lng))}" target="_blank" rel="noopener">구글맵</a>
+      <button class="abtn${visited ? ' is-on' : ''}" data-act="visit" aria-pressed="${visited}">${visited ? '✓ 방문완료' : '방문완료'}</button>
+      <button class="abtn abtn-primary" data-act="verify">업체 확인</button>
+    </div>
+  </div>`;
+}
+
+/** 카드 액션 공통 처리(목록·지도 아래 목록) */
+export async function runCardAction(i, act) {
+  const ds = state.ds;
+  if (act === 'copy-name') {
+    const ok = await copyText(ds.nameOf(i));
+    toast(ok ? `매장명을 복사했습니다: ${ds.nameOf(i)}` : '복사하지 못했습니다. 길게 눌러 선택해 주세요.');
+    return null;
+  }
+  if (act === 'copy-addr') {
+    const addr = ds.addrOf(i);
+    if (!addr) { toast('주소 정보가 없습니다.'); return null; }
+    const ok = await copyText(addr);
+    toast(ok ? `주소를 복사했습니다: ${addr}` : '복사하지 못했습니다. 길게 눌러 선택해 주세요.');
+    return null;
+  }
+  if (act === 'visit') {
+    const now = toggleVisited(i);
+    toast(now ? '방문완료로 표시했습니다 · 자동 저장됨' : '미방문으로 되돌렸습니다 · 자동 저장됨');
+    return now;
+  }
+  if (act === 'memo') { openMemo(i); return null; }
+  if (act === 'verify') { openVerify(i); return null; }
+  return null;
+}
+
 function measureRowHeight() {
   const { rows } = els();
   let best = 0;
@@ -247,24 +313,11 @@ export function bindList() {
     if (act === 'naver' || act === 'kakao' || act === 'google' || act === 'road') return; // 링크 기본 동작
 
     ev.preventDefault();
-    if (act === 'copy-name') {
-      const ok = await copyText(ds.nameOf(i));
-      toast(ok ? `매장명을 복사했습니다: ${ds.nameOf(i)}` : '복사하지 못했습니다. 길게 눌러 선택해 주세요.');
-    } else if (act === 'copy-addr') {
-      const addr = ds.addrOf(i);
-      if (!addr) { toast('주소 정보가 없습니다.'); return; }
-      const ok = await copyText(addr);
-      toast(ok ? `주소를 복사했습니다: ${addr}` : '복사하지 못했습니다. 길게 눌러 선택해 주세요.');
-    } else if (act === 'visit') {
-      const now = toggleVisited(i);
-      toast(now ? '방문완료로 표시했습니다 · 자동 저장됨' : '미방문으로 되돌렸습니다 · 자동 저장됨');
+    await runCardAction(i, act);
+    if (act === 'visit') {
       updateRow(i);
       renderRegion();
       scheduleRender();
-    } else if (act === 'memo') {
-      openMemo(i);
-    } else if (act === 'verify') {
-      openVerify(i);
     }
   });
 

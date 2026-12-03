@@ -173,6 +173,7 @@
             <button class="btn btn-ghost" id="map-fit">범위 맞추기</button>
           </div>
           <p class="panel-note" id="map-center-note">기준: 부산 시청 일대 · 지도 경계 안 매장을 정확히 집계합니다</p>
+          <p class="panel-note"><strong>고정 구역 Hex</strong> — 육각형은 지리 좌표(Web Mercator 미터)에 고정된 격자입니다. 같은 줌에서는 지도를 어느 쪽으로 움직여도 칸 위치와 칸 안 매장 수가 바뀌지 않습니다.</p>
         </div>
 
         <div class="map-legend">
@@ -195,17 +196,18 @@
           </div>
           <p class="panel-note">숫자 = 그 육각형 안 매장 수. <strong>1곳뿐인 칸은 개별 핀</strong>으로 표시되고, 확대하면 8곳 이하의 한산한 칸도 개별 핀으로 풀립니다. 육각형을 누르면 그 안의 매장 목록이 열립니다.</p>
           <p class="panel-note">현재 목록 필터(검색·구·동·방문 상태)와 아래 업체 확인 필터가 지도에 그대로 적용됩니다.</p>
+          <p class="panel-note"><strong>내 위치 반경</strong> — 지도 아래 <em>100m·300m·500m</em>를 고르면 반경 안 매장만 남기고, 가까운 순서(미방문 우선) 목록을 지도 아래에 펼칩니다. 지도 위를 가리는 팝업은 쓰지 않습니다.</p>
         </div>
 
         <div class="map-status" id="map-status">지도를 준비하는 중…</div>
         <div id="map-stats" hidden></div>
       </aside>
+      <div class="map-main">
       <div class="map-canvas-wrap">
         <div id="map" class="map-canvas"></div>
 
         <div class="map-tools" id="map-tools">
           <div class="map-badge"><b id="map-badge-n">0</b><span>곳 · 현재 범위</span></div>
-          <button class="mtool" id="map-geo2" title="현재 위치로 이동">📍 내 위치</button>
           <button class="mtool" id="map-search-area" title="지금 보이는 지역의 매장을 목록으로"><span class="lbl-full">이 지역에서 검색</span><span class="lbl-short">이 지역 검색</span></button>
           <div class="map-zoom">
             <button id="map-zin" aria-label="확대">+</button>
@@ -228,28 +230,45 @@
           </div>
         </div>
 
+        <div class="map-hint" id="map-hint" hidden></div>
+      </div>
+
+      <div class="map-field-bar" id="map-field-bar">
+        <button class="fb fb-main" id="map-geo2" title="현재 위치로 이동">📍 내 위치</button>
+        <button class="fb" id="geo-track" aria-pressed="false" title="걸어 다니며 내 위치를 계속 따라갑니다">위치 추적 OFF</button>
+        <div class="radius-group" id="radius-group" role="group" aria-label="내 위치 반경">
+          <button class="rbtn is-on" data-radius="0" aria-pressed="true">반경 해제</button>
+          <button class="rbtn" data-radius="100" aria-pressed="false">100m</button>
+          <button class="rbtn" data-radius="300" aria-pressed="false">300m</button>
+          <button class="rbtn" data-radius="500" aria-pressed="false">500m</button>
+        </div>
+        <span class="fb-note" id="geo-note">'내 위치'를 누르면 반경 목록을 쓸 수 있습니다</span>
+      </div>
+
+      <section class="map-results" id="map-results" aria-label="지도 아래 매장 목록">
+        <div class="results-head" id="results-head" hidden>
+          <div class="results-title-wrap">
+            <strong id="results-title">매장 목록</strong>
+            <span id="results-range"></span>
+          </div>
+          <div class="results-actions">
+            <button class="abtn" id="results-zoom" hidden>확대</button>
+            <button class="abtn" id="results-close" aria-label="목록 닫기">✕</button>
+          </div>
+        </div>
+        <div class="results-notice" id="results-notice" hidden></div>
+        <div class="results-list" id="results-list"></div>
+        <div class="results-empty" id="results-empty">
+          지도의 <b>육각형</b>이나 <b>매장 핀</b>을 누르면 여기에 매장 카드가 나옵니다.<br>
+          <b>내 위치</b>를 누른 뒤 <b>100m·300m·500m</b>를 고르면 걸어갈 골목 매장이 거리순으로 나옵니다.
+        </div>
         <div class="map-empty" id="map-empty" hidden>
           <strong>확인된 매장이 0곳입니다</strong>
           <span id="map-empty-sub">(미조회 248,379곳)</span>
           <button class="btn btn-primary" id="map-empty-btn">확인 전 매장도 보기 켜기</button>
           <p class="map-empty-fine">네이버·구글에서 상호·주소가 일치한 매장만 기본 표시합니다.</p>
         </div>
-
-        <div class="map-sheet" id="map-sheet" hidden>
-          <div class="sheet-head">
-            <div class="sheet-title-wrap">
-              <strong id="sheet-title">이 육각형</strong>
-              <span id="sheet-range"></span>
-            </div>
-            <div class="sheet-actions">
-              <button class="abtn" id="sheet-zoom">확대</button>
-              <button class="abtn" id="sheet-close" aria-label="닫기">✕</button>
-            </div>
-          </div>
-          <div class="sheet-list" id="sheet-list"></div>
-        </div>
-
-        <div class="map-hint" id="map-hint" hidden></div>
+      </section>
       </div>
     </div>
   </section>
@@ -360,6 +379,17 @@
           <li><strong>1순위 매장 ID</strong> — 같은 ID가 있으면 값만 갱신합니다.</li>
           <li><strong>2순위 상호명+주소 정확 일치</strong> — 정규화(공백 제거) 후 완전히 같을 때만 매칭합니다.</li>
           <li><strong>애매한 후보</strong> — 상호만 같거나 주소만 같은 경우는 새로 추가하지 않고 <em>검토 대상(애매한 후보)</em>으로 따로 모아 보여줍니다. 확인 후 직접 정리해 주세요.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">현장 모드 — 내 위치 · 반경 · 고정 구역</h2>
+        <ul class="guide-list">
+          <li><strong>내 위치</strong> — 지도 아래 <em>📍 내 위치</em>를 누르면 파란 점(현재 위치)과 정확도 원이 지도에 표시됩니다.</li>
+          <li><strong>위치 추적</strong> — <em>위치 추적 ON</em>이면 걸어 다니는 동안 파란 점·거리·반경 목록이 계속 갱신됩니다. 지도를 직접 움직이면 따라가기가 풀리고, <em>내 위치</em>를 다시 누르면 됩니다.</li>
+          <li><strong>반경 100m·300m·500m</strong> — 반경 원 안의 매장만 지도에 개별 핀으로 찍고, 지도 아래 목록에 <em>35m · 120m</em>처럼 거리를 붙여 가까운 순서(미방문 우선)로 보여 줍니다.</li>
+          <li><strong>지도 위 팝업 없음</strong> — 육각형·핀·반경을 누르면 지도를 가리는 팝업 대신 지도 아래 목록 카드에서 상호 복사·주소 복사·길찾기·방문완료를 바로 누릅니다.</li>
+          <li><strong>고정 구역 Hex</strong> — 육각형은 Web Mercator 미터 좌표에 고정되어, 같은 줌에서 지도를 옮겨도 칸 위치와 숫자가 그대로입니다. 경계 안 매장만 세므로 <em>육각형 합 + 단독 핀 = 현재 범위 전체</em>가 유지됩니다.</li>
         </ul>
       </div>
 
