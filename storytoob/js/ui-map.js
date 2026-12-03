@@ -1,10 +1,13 @@
-/* 근처 매장 지도 — 현재 지도 경계(bounds) 전수 클러스터링
+/* 근처 매장 지도 — 현재 지도 경계(bounds) 전수 집계 + Hex Map(육각형 그리드)
  *
  * 집계 원칙
  *  - 현재 지도 경계 안 + 현재 필터 일치 + 유효 좌표 보유 매장만 집계한다.
  *  - 매장 ID당 정확히 1회 센다(같은 좌표·같은 건물에 다른 ID가 있으면 각각 센다).
- *  - 화면에 그리는 클러스터 숫자의 합 + 단독 핀 수 === 현재 범위 전체 건수 (항상 100% 일치).
- *    → 마커를 잘라내지 않고, 경계 안 전체를 64px 격자로 묶어 그리기 때문에 구조적으로 일치한다.
+ *  - 경계 안 전체를 화면 픽셀 기준 정육각형(한 변 반지름 HEX_R) 그리드에 한 번씩 배정한다.
+ *      1곳뿐인 칸 → 개별 매장 핀(팝업 카드)
+ *      2곳 이상인 칸 → 밀집도 색 + 안쪽 숫자가 적힌 육각형 타일(누르면 그 칸의 매장 목록)
+ *  - 화면에 그리는 육각형 숫자의 합 + 단독 핀 수 === 현재 범위 전체 건수 (항상 100% 일치).
+ *    → 마커를 잘라내지 않고, 경계 안 매장을 육각형 한 칸에 정확히 한 번씩 배정하기 때문에 구조적으로 일치한다.
  *  - 비동기 렌더는 renderSeq 로 최신 요청만 반영한다.
  */
 import { state, subscribe, toggleVisited, setArea } from './store.js';
@@ -14,7 +17,11 @@ import {
 import { VERIFY_SHORT, VERIFY_LABEL, COORD_LABEL } from './dataset.js';
 
 const DEFAULT_CENTER = [35.1796, 129.0756]; // 부산 시청
-const CELL = 64;          // 클러스터 격자 크기(px)
+const SQ3 = Math.sqrt(3);
+const HEX_R_WIDE = 40;      // 육각형 외접원 반지름(px) — 데스크톱
+const HEX_R_NARROW = 30;    // 육각형 외접원 반지름(px) — 좁은 화면(아이폰)
+const DISSOLVE_ZOOM = 17;   // 이 줌 이상에서 한산한 칸은 개별 매장 핀으로 풀린다
+const DISSOLVE_MAX = 8;     // 풀리는 칸의 최대 매장 수
 const MEMBER_PREVIEW = 50;
 const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
@@ -26,9 +33,57 @@ const V_COLOR = {
   none: '#c3ced9',
 };
 
+/* 육각형 밀집도 색 단계(적을수록 옅은 하늘색 → 많을수록 짙은 남색) */
+const HEX_SCALE = [
+  { min: 1000, fill: '#0a2444', ink: '#ffffff' },
+  { min: 500, fill: '#0f3b6b', ink: '#ffffff' },
+  { min: 250, fill: '#155490', ink: '#ffffff' },
+  { min: 100, fill: '#1e6fae', ink: '#ffffff' },
+  { min: 50, fill: '#3392d2', ink: '#ffffff' },
+  { min: 25, fill: '#66b6e6', ink: '#082a43' },
+  { min: 10, fill: '#99d3f0', ink: '#0b2f49' },
+  { min: 5, fill: '#c6e6f8', ink: '#0d3450' },
+  { min: 2, fill: '#e6f4fc', ink: '#0f3a58' },
+];
+
+function hexTone(n) {
+  for (let i = 0; i < HEX_SCALE.length; i++) {
+    if (n >= HEX_SCALE[i].min) return HEX_SCALE[i];
+  }
+  return HEX_SCALE[HEX_SCALE.length - 1];
+}
+
+function hexRadius() {
+  const w = window.innerWidth || document.documentElement.clientWidth || 1024;
+  return w < 560 ? HEX_R_NARROW : HEX_R_WIDE;
+}
+
+function hexFontSize(n, R) {
+  const digits = fmt(n).length;
+  const base = R * 0.36;
+  if (digits <= 3) return base;
+  if (digits <= 4) return base * 0.9;
+  if (digits <= 5) return base * 0.78;
+  return base * 0.66;
+}
+
+/* 한산한 칸은 옅게 그려 배경 지도가 비친다(밀집 칸은 진하게) */
+function hexFillOpacity(n) {
+  if (n >= 100) return 0.92;
+  if (n >= 25) return 0.87;
+  if (n >= 10) return 0.8;
+  if (n >= 5) return 0.72;
+  return 0.62;
+}
+
+/** 충분히 확대했을 때 한산한 칸은 개별 핀으로 푼다 */
+function shouldDissolve(n, zoom) {
+  return zoom >= DISSOLVE_ZOOM && n > 1 && n <= DISSOLVE_MAX;
+}
+
 let map = null;
 let layer = null;
-let markerClusterOf = new Map(); // cluster key -> {n, list, lat, lng, bounds}
+let markerClusterOf = new Map(); // 육각형 키 -> {n, list, lat, lng, bounds, key, ...}
 let renderSeq = 0;
 let renderTimer = 0;
 let tileFails = 0;
@@ -36,6 +91,8 @@ let bound = false;
 let pendingCenter = null;
 let lastStats = null;
 let openClusterKey = null;
+let openStoreIndex = null;   // 팝업이 열린 매장 — 다시 그려질 때 같은 팝업을 되살린다
+let repainting = false;
 
 function status(html) {
   const el = $('#map-status');
@@ -81,13 +138,19 @@ function dotIcon(key, visited) {
   return ic;
 }
 
-function clusterIcon(n) {
-  const size = n < 10 ? 34 : n < 100 ? 40 : n < 1000 ? 46 : n < 10000 ? 52 : 58;
+function hexLabelIcon(cell, R) {
+  const tone = hexTone(cell.n);
+  const size = hexFontSize(cell.n, R);
+  const shadow = tone.ink === '#ffffff' ? 'text-shadow:0 1px 3px rgba(4,20,38,.55)' : 'text-shadow:0 1px 0 rgba(255,255,255,.35)';
+  const w = Math.round(R * 1.7);
+  const h = Math.round(R * 1.0);
   return L.divIcon({
-    className: 'mcl-wrap',
-    html: `<span class="mcl mcl-${size}" data-cluster-count="${n}">${fmt(n)}</span>`,
-    iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
+    className: 'hex-num-wrap',
+    html: `<span class="hex-num" data-cluster-count="${cell.n}" data-hex-key="${cell.key}"`
+      + ` style="color:${tone.ink};font-size:${size.toFixed(1)}px;${shadow}"`
+      + ` title="이 육각형 ${fmt(cell.n)}곳 · 눌러서 목록 보기">${fmt(cell.n)}</span>`,
+    iconSize: [w, h],
+    iconAnchor: [w / 2, h / 2],
   });
 }
 
@@ -134,6 +197,7 @@ function bindPopup(ev) {
   const box = pop.querySelector('.pop');
   if (!box) return;
   const i = Number(box.dataset.i);
+  openStoreIndex = i;
   pop.querySelectorAll('[data-act="copy-name"]').forEach((b) => b.addEventListener('click', async () => {
     const ok = await copyText(state.ds.nameOf(i));
     toast(ok ? `매장명을 복사했습니다: ${state.ds.nameOf(i)}` : '복사하지 못했습니다');
@@ -162,7 +226,7 @@ function ensureMap() {
     center: DEFAULT_CENTER,
     zoom: 15,
     zoomControl: false,
-    preferCanvas: true,
+    preferCanvas: false,
     attributionControl: true,
     zoomSnap: 0.5,
   });
@@ -178,7 +242,7 @@ function ensureMap() {
       const hint = $('#map-hint');
       if (hint) {
         hint.hidden = false;
-        hint.textContent = '지도 배경(타일)을 불러오지 못했습니다. 매장 위치·마커·집계는 그대로 사용할 수 있습니다.';
+        hint.textContent = '지도 배경(타일)을 불러오지 못했습니다. 매장 위치·육각형 타일·집계는 그대로 사용할 수 있습니다.';
       }
     }
   });
@@ -186,6 +250,7 @@ function ensureMap() {
 
   layer = L.layerGroup().addTo(map);
   map.on('popupopen', bindPopup);
+  map.on('popupclose', () => { if (!repainting) openStoreIndex = null; });
   map.on('moveend zoomend', () => scheduleRender(120));
   buildRegionSelect();
   // 검증용 핸들(앱 화면에는 영향 없음)
@@ -278,13 +343,34 @@ function useGeolocation() {
   );
 }
 
-/* ---------- 집계 ---------- */
+/* ---------- 집계 (정육각형 그리드) ---------- */
 function projectPoint(lat, lng) {
   const s = Math.sin((lat * Math.PI) / 180);
   return {
     x: (lng + 180) / 360,
     y: 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI),
   };
+}
+
+/** 화면 픽셀 → 육각형 axial 좌표(외접원 반지름 R, 꼭짓점이 위아래인 pointy-top) */
+function hexAxial(X, Y, R) {
+  const fq = (SQ3 / 3) * X / R - Y / (3 * R);
+  const fr = (2 / 3) * Y / R;
+  const fs = -fq - fr;
+  let q = Math.round(fq), r = Math.round(fr), s = Math.round(fs);
+  const dq = Math.abs(q - fq), dr = Math.abs(r - fr), dsv = Math.abs(s - fs);
+  if (dq > dr && dq > dsv) q = -r - s;
+  else if (dr > dsv) r = -q - s;
+  return [q, r];
+}
+
+function hexKey(q, r) {
+  // q ≤ 약 195만, |r| ≤ 약 224만 (줌 19) → 정수 1e7 간격으로 충돌 없이 묶인다
+  return q * 1e7 + r;
+}
+
+function hexCenterPx(q, r, R) {
+  return { x: R * SQ3 * (q + r / 2), y: R * 1.5 * r };
 }
 
 function computeCells() {
@@ -298,6 +384,7 @@ function computeCells() {
   const se = projectPoint(b.getSouth(), b.getEast());
   const x0 = nw.x * scale, y0 = nw.y * scale, x1 = se.x * scale, y1 = se.y * scale;
 
+  const R = hexRadius();
   const mode = state.mapVerify;
   const N = state.matchCount;
   const M = state.matches;
@@ -305,7 +392,6 @@ function computeCells() {
 
   const cells = new Map();
   let total = 0, excluded = 0, noCoordInScope = 0;
-  const inBounds = new Int32Array(0);
 
   for (let k = 0; k < N; k++) {
     const i = M[k];
@@ -314,34 +400,45 @@ function computeCells() {
     if (X < x0 || X > x1 || Y < y0 || Y > y1) continue;
     if (!verifyPass(ds, i, mode)) { excluded++; continue; }
     total++;
-    const key = Math.floor(X / CELL) * 4194304 + Math.floor(Y / CELL);
+    const [q, r] = hexAxial(X, Y, R);
+    const key = hexKey(q, r);
+    const la = latArr[i], ln = lngArr[i];
     const c = cells.get(key);
     if (!c) {
-      cells.set(key, { n: 1, first: i, sx: X, sy: Y, lat: latArr[i], lng: lngArr[i], list: [i], key });
+      cells.set(key, {
+        n: 1, first: i, key, q, r, list: [i],
+        lat: la, lng: ln,
+        minLat: la, maxLat: la, minLng: ln, maxLng: ln,
+      });
     } else {
       c.n++;
-      c.sx += X; c.sy += Y;
-      c.lat += latArr[i]; c.lng += lngArr[i];
       if (c.list.length < MEMBER_PREVIEW) c.list.push(i);
+      if (la < c.minLat) c.minLat = la;
+      if (la > c.maxLat) c.maxLat = la;
+      if (ln < c.minLng) c.minLng = ln;
+      if (ln > c.maxLng) c.maxLng = ln;
     }
   }
 
   let clusterSum = 0, singles = 0, clusters = 0, maxCluster = 0;
   for (const c of cells.values()) {
-    if (c.n === 1) { singles++; continue; }
+    if (c.n === 1 || shouldDissolve(c.n, z)) { singles += c.n; c.pinAll = c.n > 1; continue; }
     clusters++;
     clusterSum += c.n;
     if (c.n > maxCluster) maxCluster = c.n;
-    c.lat = c.lat / c.n;
-    c.lng = c.lng / c.n;
+    // 육각형 중심을 지도에 붙일 좌표(칸 중심 픽셀 → 위경도)
+    const ctr = hexCenterPx(c.q, c.r, R);
+    const ll = map.unproject(L.point(ctr.x, ctr.y), z);
+    c.lat = ll.lat;
+    c.lng = ll.lng;
   }
   const sum = clusterSum + singles;
   const ms = performance.now() - t0;
 
   return {
     cells, total, clusterSum, singles, clusters, maxCluster,
-    excluded, noCoordInScope, sum, ms, zoom: z,
-    balanced: sum === total, inBounds,
+    excluded, noCoordInScope, sum, ms, zoom: z, R,
+    balanced: sum === total,
   };
 }
 
@@ -349,32 +446,85 @@ function computeCells() {
 function paint(data) {
   const ds = state.ds;
   const t0 = performance.now();
+  const restorePopup = openStoreIndex;
+  const pinMarkers = new Map();
+  repainting = true;
   layer.clearLayers();
+  repainting = false;
   markerClusterOf.clear();
+  const R = data.R;
+  const z = data.zoom;
   const ms = [];
+  const hexEls = [];
+  const deg = Math.PI / 180;
 
   for (const c of data.cells.values()) {
-    if (c.n === 1) {
-      const i = c.first;
-      const mk = L.marker([ds.lat[i], ds.lng[i]], {
-        icon: dotIcon(verifyKey(ds, i), ds.isVisited(i)),
-        title: ds.nameOf(i),
-        keyboard: false,
-        riseOnHover: true,
-      });
-      mk.bindPopup(() => popupHtml(i), { maxWidth: 300, closeButton: true, autoPanPadding: [24, 24] });
-      ms.push(mk);
-    } else {
-      markerClusterOf.set(c.key, c);
-      const mk = L.marker([c.lat, c.lng], { icon: clusterIcon(c.n), keyboard: false });
-      mk.on('click', (ev) => {
-        L.DomEvent.stopPropagation(ev);
-        openCluster(c.key);
-      });
-      ms.push(mk);
+    if (c.n === 1 || c.pinAll) {
+      const members = c.pinAll ? c.list : [c.first];
+      for (const i of members) {
+        const mk = L.marker([ds.lat[i], ds.lng[i]], {
+          icon: dotIcon(verifyKey(ds, i), ds.isVisited(i)),
+          title: ds.nameOf(i),
+          keyboard: false,
+          riseOnHover: true,
+        });
+        mk.bindPopup(() => popupHtml(i), { maxWidth: 300, closeButton: true, autoPanPadding: [24, 24] });
+        pinMarkers.set(i, mk);
+        ms.push(mk);
+      }
+      continue;
     }
+
+    markerClusterOf.set(c.key, c);
+    const ctr = hexCenterPx(c.q, c.r, R);
+    const corners = [];
+    for (let a = 0; a < 6; a++) {
+      const ang = (60 * a - 30) * deg;
+      corners.push(map.unproject(
+        L.point(ctr.x + R * Math.cos(ang), ctr.y + R * Math.sin(ang)), z,
+      ));
+    }
+    const tone = hexTone(c.n);
+    const baseOp = hexFillOpacity(c.n);
+    const poly = L.polygon(corners, {
+      className: 'hex-cell',
+      color: '#ffffff',
+      weight: 1.4,
+      opacity: 0.92,
+      fillColor: tone.fill,
+      fillOpacity: baseOp,
+      interactive: true,
+    });
+    poly.on('click', () => openCluster(c.key));
+    poly.on('mouseover', () => poly.setStyle({ fillOpacity: Math.min(1, baseOp + 0.15), weight: 2.6, color: '#0b2a45' }));
+    poly.on('mouseout', () => poly.setStyle({ fillOpacity: baseOp, weight: 1.4, color: '#ffffff' }));
+    c.fill = tone.fill;
+    ms.push(poly);
+    hexEls.push([poly, c]);
+
+    const mk = L.marker([c.lat, c.lng], {
+      icon: hexLabelIcon(c, R),
+      keyboard: false,
+      interactive: true,
+      zIndexOffset: 500,
+    });
+    mk.on('click', () => openCluster(c.key));
+    ms.push(mk);
   }
   layer.addLayers ? layer.addLayers(ms) : ms.forEach((m) => layer.addLayer(m));
+  for (const [poly, c] of hexEls) {
+    const el = poly.getElement && poly.getElement();
+    if (!el) continue;
+    el.setAttribute('data-hex-count', String(c.n));
+    el.setAttribute('data-hex-key', String(c.key));
+  }
+  if (restorePopup != null) {
+    const mk = pinMarkers.get(restorePopup);
+    if (mk) {
+      openStoreIndex = restorePopup;
+      mk.openPopup();
+    }
+  }
   const paintMs = performance.now() - t0;
 
   lastStats = { ...data, paintMs };
@@ -388,7 +538,7 @@ function updateStatus(d, paintMs) {
   const exact = $('#map-exact');
   if (exact) {
     exact.textContent = d.total
-      ? `클러스터 ${fmt(d.clusters)}개 합 ${fmt(d.clusterSum)} + 단독 ${fmt(d.singles)} = ${fmt(d.sum)} ${d.balanced ? '✓' : '⚠'}`
+      ? `육각형 ${fmt(d.clusters)}개 합 ${fmt(d.clusterSum)} + 단독 ${fmt(d.singles)} = ${fmt(d.sum)} ${d.balanced ? '✓' : '⚠'}`
       : '표시할 매장이 없습니다';
   }
   const wrap = $('#map-exact');
@@ -401,6 +551,8 @@ function updateStatus(d, paintMs) {
     host.dataset.clusters = String(d.clusters);
     host.dataset.sum = String(d.sum);
     host.dataset.balanced = d.balanced ? '1' : '0';
+    host.dataset.hexR = String(d.R);
+    host.dataset.hexMax = String(d.maxCluster);
   }
 
   const modeLabel = {
@@ -413,13 +565,16 @@ function updateStatus(d, paintMs) {
 
   status(
     `현재 지도 범위 <b>${fmt(d.total)}</b>곳 · 조건 <b>${escapeHtml(modeLabel)}</b><br>` +
-    `클러스터 <b>${fmt(d.clusters)}</b>개 합 <b>${fmt(d.clusterSum)}</b> + 단독 <b>${fmt(d.singles)}</b> = <b>${fmt(d.sum)}</b>` +
+    `육각형 <b>${fmt(d.clusters)}</b>개 합 <b>${fmt(d.clusterSum)}</b> + 단독 <b>${fmt(d.singles)}</b> = <b>${fmt(d.sum)}</b>` +
     `${d.balanced ? ' ✓ 일치' : ' ⚠ 불일치'}<br>` +
     `좌표 없는 매장 <b>${fmt(ds.noCoordCount)}</b>곳 제외` +
     (d.noCoordInScope ? ` (현재 조건 ${fmt(d.noCoordInScope)}곳)` : '') +
     (d.excluded ? ` · 업체 확인 필터 제외 <b>${fmt(d.excluded)}</b>곳` : '') +
-    `<br><span style="opacity:.7">격자 ${CELL}px · 렌더 ${Math.round(d.ms + paintMs)}ms · 줌 ${d.zoom}</span>`,
+    `<br><span style="opacity:.7">육각형 R ${d.R}px · 렌더 ${Math.round(d.ms + paintMs)}ms · 줌 ${d.zoom}</span>`,
   );
+
+  const rampMax = $('#hex-ramp-max');
+  if (rampMax) rampMax.textContent = d.maxCluster >= 1000 ? '1,000+' : fmt(Math.max(2, Math.min(1000, d.maxCluster)));
 
   const empty = $('#map-empty');
   if (empty) {
@@ -447,7 +602,7 @@ export function render() {
   });
 }
 
-/* ---------- 클러스터 패널 ---------- */
+/* ---------- 육각형 패널 ---------- */
 function openCluster(key) {
   const c = markerClusterOf.get(key);
   if (!c) return;
@@ -458,7 +613,7 @@ function openCluster(key) {
   sheet.hidden = false;
   const title = $('#sheet-title');
   const range = $('#sheet-range');
-  if (title) title.textContent = `이 묶음 ${fmt(c.n)}곳`;
+  if (title) title.textContent = `이 육각형 ${fmt(c.n)}곳`;
   if (range) {
     range.textContent = c.n <= MEMBER_PREVIEW
       ? `총 ${fmt(c.n)}곳 중 ${fmt(c.n)}곳 표시`
@@ -483,9 +638,12 @@ function openCluster(key) {
   }
   const zoomBtn = $('#sheet-zoom');
   if (zoomBtn) zoomBtn.onclick = () => {
-    const b = L.latLngBounds(c.list.map((i) => [ds.lat[i], ds.lng[i]]));
-    if (b.isValid()) map.fitBounds(b.pad(0.25), { maxZoom: 19 });
-    else map.setView([c.lat, c.lng], Math.min(19, map.getZoom() + 2));
+    const b = L.latLngBounds([c.minLat, c.minLng], [c.maxLat, c.maxLng]);
+    if (b.isValid() && (b.getNorth() - b.getSouth() > 1e-6 || b.getEast() - b.getWest() > 1e-6)) {
+      map.fitBounds(b.pad(0.3), { maxZoom: 19 });
+    } else {
+      map.setView([c.lat, c.lng], Math.min(19, map.getZoom() + 2));
+    }
   };
 }
 
@@ -615,5 +773,6 @@ export function mapStats() {
   return lastStats ? {
     total: lastStats.total, clusterSum: lastStats.clusterSum, singles: lastStats.singles,
     clusters: lastStats.clusters, sum: lastStats.sum, balanced: lastStats.balanced,
+    hexR: lastStats.R,
   } : null;
 }

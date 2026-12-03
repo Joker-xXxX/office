@@ -184,8 +184,16 @@
             <li><i class="dot" style="background:#64748b"></i>일치 결과 없음</li>
             <li><i class="dot" style="background:#c3ced9"></i>미조회 (확인 전)</li>
             <li><i class="dot dot-ring"></i>방문 완료 (파란 테두리)</li>
-            <li><i class="dot dot-cluster"></i>묶인 매장 (숫자)</li>
           </ul>
+          <h2 class="panel-title" style="margin-top:12px">육각형 밀집도</h2>
+          <div class="hex-scale">
+            <span class="hexchip" style="--h:#e6f4fc;--k:#0f3a58">2~4</span>
+            <span class="hexchip" style="--h:#99d3f0;--k:#0b2f49">10~24</span>
+            <span class="hexchip" style="--h:#3392d2;--k:#ffffff">50~99</span>
+            <span class="hexchip" style="--h:#155490;--k:#ffffff">250~499</span>
+            <span class="hexchip" style="--h:#0a2444;--k:#ffffff">1,000+</span>
+          </div>
+          <p class="panel-note">숫자 = 그 육각형 안 매장 수. <strong>1곳뿐인 칸은 개별 핀</strong>으로 표시되고, 육각형을 누르면 그 안의 매장 목록이 열립니다.</p>
           <p class="panel-note">현재 목록 필터(검색·구·동·방문 상태)와 아래 업체 확인 필터가 지도에 그대로 적용됩니다.</p>
         </div>
 
@@ -206,12 +214,18 @@
           <div class="map-exact" id="map-exact">집계 준비 중</div>
         </div>
 
-        <div class="map-legend-bar">
-          <span><i class="dot" style="background:#15803d"></i>일치</span>
-          <span><i class="dot" style="background:#d97706"></i>확인 필요</span>
-          <span><i class="dot" style="background:#dc2626"></i>폐업·이전</span>
-          <span><i class="dot" style="background:#64748b"></i>결과 없음</span>
-          <span><i class="dot" style="background:#c3ced9"></i>미조회</span>
+        <div class="map-legend-bar" id="map-legend-bar">
+          <div class="lg-row">
+            <span><i class="dot" style="background:#15803d"></i>일치</span>
+            <span><i class="dot" style="background:#d97706"></i>확인 필요</span>
+            <span><i class="dot" style="background:#dc2626"></i>폐업·이전</span>
+            <span><i class="dot" style="background:#64748b"></i>결과 없음</span>
+            <span><i class="dot" style="background:#c3ced9"></i>미조회</span>
+          </div>
+          <div class="lg-row">
+            <span class="hex-ramp" aria-hidden="true"></span>
+            <span class="hex-ramp-text">육각형 = 칸 안 매장 수 <b>2 → <span id="hex-ramp-max">1,000+</span></b></span>
+          </div>
         </div>
 
         <div class="map-empty" id="map-empty" hidden>
@@ -224,7 +238,7 @@
         <div class="map-sheet" id="map-sheet" hidden>
           <div class="sheet-head">
             <div class="sheet-title-wrap">
-              <strong id="sheet-title">이 묶음</strong>
+              <strong id="sheet-title">이 육각형</strong>
               <span id="sheet-range"></span>
             </div>
             <div class="sheet-actions">
@@ -300,7 +314,7 @@
           <li><strong>데이터는 이 기기 안에만</strong> 있습니다. 서버 업로드·클라우드 전송이 없고, 수정 내용은 브라우저 IndexedDB에 저장됩니다.</li>
           <li>앱을 열면 248,379건을 1~2초 안에 자동으로 불러옵니다.</li>
           <li>모든 수치는 반올림 없이 정확한 정수로 표시합니다.</li>
-          <li>지도는 <strong>현재 지도 경계 안 + 현재 필터 일치 + 좌표 보유</strong> 매장만 집계합니다. 마커를 잘라내지 않으므로 <strong>클러스터 숫자 합 + 단독 핀 수 = 현재 범위 전체 건수</strong>가 항상 일치합니다.</li>
+          <li>지도는 <strong>현재 지도 경계 안 + 현재 필터 일치 + 좌표 보유</strong> 매장만 집계합니다. 경계 안 매장을 화면 픽셀 기준 <strong>정육각형(Hex) 타일</strong>에 한 번씩 묶고, 1곳뿐인 칸은 개별 핀으로 그리므로 <strong>육각형 숫자 합 + 단독 핀 수 = 현재 범위 전체 건수</strong>가 항상 일치합니다. 육각형 색은 칸 안 매장 수(밀집도)입니다.</li>
         </ul>
       </div>
 
