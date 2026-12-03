@@ -795,7 +795,7 @@ table.cols td { padding: 6px 8px; border-bottom: 1px solid var(--line-soft); col
 
 /* ---------- 좁은 화면: 현장 도구 막대 한 줄 · 지도 높이 고정 ---------- */
 @media (max-width: 860px) {
-  .map-field-bar { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; }
+  .map-field-bar { flex-wrap: wrap; overflow-x: auto; overflow-y: hidden; row-gap: 6px; }
   .map-canvas-wrap { flex: none; height: 38dvh; min-height: 240px; }
   .map-results { flex: none; }
   .map-main { flex: none; }
