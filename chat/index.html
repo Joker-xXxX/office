@@ -148,6 +148,8 @@
   .msg.GEMINI .bubble{border-left:3px solid var(--red)}
   .msg.PICKLE .bubble{border-left:3px solid var(--green)}
   .msg.MUSE .bubble{border-left:3px solid var(--violet)}
+  .msg.SYSTEM{max-width:96%;opacity:.72}
+  .msg.SYSTEM .bubble.sys{padding:7px 11px;font-size:11.5px;background:var(--cream-deep);box-shadow:none;color:var(--ink-soft)}
   .bubble p{margin:0 0 7px}
   .bubble p:last-child{margin-bottom:0}
   .bubble h4{margin:9px 0 5px;font-size:13px;font-weight:800}
@@ -656,7 +658,7 @@
     var m = body.match(/<!--\s*oc:\s*(\{[\s\S]*?\})\s*-->/);
     var meta = null;
     if (m) { try { meta = JSON.parse(m[1]); } catch(e){ meta = null; } }
-    var speaker = (meta && meta.s) ? String(meta.s).toUpperCase() : 'USER';
+    var speaker = (meta && meta.s) ? String(meta.s).toUpperCase() : ((c.user && c.user.type === 'Bot') ? 'SYSTEM' : 'USER');
     if (!SPEAKERS[speaker]) speaker = 'USER';
     var targets = (meta && Array.isArray(meta.to)) ? meta.to : [];
     var max = (meta && +meta.max) || 0;
@@ -693,6 +695,7 @@
         if (S.comments[j].speaker !== 'USER') after++;
       }
       if (S.comments[lastUser].max) cap = S.comments[lastUser].max;
+      else cap = 0;
     }
     return { after: after, cap: cap };
   }
@@ -712,7 +715,12 @@
       var right = info.speaker === 'USER';
       var day = dayLabel(info.createdAt);
       if (day !== lastDay) { html += '<div class="day">' + esc(day) + '</div>'; lastDay = day; }
-      var turnTag = info.speaker === 'USER' ? '' : '';
+      if (info.speaker === 'SYSTEM') {
+        html += '<div class="msg left SYSTEM">' +
+          '<div class="meta"><span class="badge sp-SYSTEM">봇</span><span>' + esc(info.login) + '</span><span>' + esc(hhmm(info.createdAt)) + '</span></div>' +
+          '<div class="bubble sys">' + (md(info.body) || '') + '</div></div>';
+        return;
+      }
       html +=
         '<div class="msg ' + (right ? 'right' : 'left') + ' ' + info.speaker + '">' +
           '<div class="meta">' +
@@ -730,7 +738,8 @@
   function renderTurnPill(){
     var t = currentTurns();
     var pill = $('turnPill');
-    if (!S.issue) { pill.textContent = 'T 0/0'; pill.className = 'turnpill'; return; }
+    if (!S.issue) { pill.textContent = 'T 0/–'; pill.className = 'turnpill'; return; }
+    if (!t.cap) { pill.textContent = 'T 0/–'; pill.className = 'turnpill'; return; }
     pill.textContent = 'T ' + t.after + '/' + t.cap;
     pill.className = 'turnpill' + (t.after >= t.cap ? '' : (t.after > 0 ? ' hot' : ''));
   }
@@ -1056,6 +1065,7 @@
 
     paintTurns(); renderChips(); renderHint(); updateInputState();
     renderHeader();
+    renderFeed();
     $('token').value = S.token;
     $('tokenState').textContent = S.token ? '토큰 저장됨 · 이 브라우저에만 보관' : '토큰 없음 · 읽기 전용';
 
