@@ -891,7 +891,11 @@
       if (S.rate && S.rate.remaining === 0) {
         var at = S.rate.reset ? hhmm(new Date(S.rate.reset).toISOString()) : '';
         setStatus('bad', '한도 소진' + (at ? ' · ' + at + ' 회복' : ''));
-        toast('GitHub 호출 한도를 다 썼어요. ' + at + '에 다시 살아나요.');
+        var now = Date.now();
+        if (!S.limitToastAt || now - S.limitToastAt > 600000) {
+          S.limitToastAt = now;
+          toast('GitHub 호출 한도를 다 썼어요. ' + at + '에 다시 살아나요.', 3200);
+        }
         S.slow = true;
         return;
       }
@@ -1056,7 +1060,11 @@
   function schedulePoll(){
     clearTimeout(S.pollTimer);
     var base = S.token ? CFG.pollMs : CFG.guestPollMs;
-    var wait = (S.rate && S.rate.remaining === 0) ? CFG.slowMs : base;
+    var wait = base;
+    if (S.rate && S.rate.remaining === 0) {
+      var untilReset = S.rate.reset ? (S.rate.reset - Date.now()) : CFG.slowMs;
+      wait = Math.max(30000, Math.min(untilReset + 3000, 900000));
+    }
     S.pollTimer = setTimeout(function(){
       if (document.hidden) { schedulePoll(); return; }
       fetchComments().then(schedulePoll, schedulePoll);
