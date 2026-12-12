@@ -689,8 +689,11 @@ def main(argv=None) -> int:
         + (" · DRY-RUN" if args.dry_run else ""))
     say("=" * 58)
     if not token:
-        say("❌ 토큰이 없습니다. 이 폴더에 token.txt(토큰 한 줄)를 만들거나 GITHUB_TOKEN 환경변수를 지정하세요.")
-        return 2
+        if args.dry_run:
+            say("⚠ 토큰 없이 DRY-RUN — 읽기만 합니다(비인증 한도 60회/시간)")
+        else:
+            say("❌ 토큰이 없습니다. 이 폴더에 token.txt(토큰 한 줄)를 만들거나 GITHUB_TOKEN 환경변수를 지정하세요.")
+            return 2
 
     posted: dict[str, float] = {}
     rounds = 0
