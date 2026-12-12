@@ -220,7 +220,7 @@
   }
   .turnsel button.on{background:var(--gold-soft);color:#8A5F1E}
   textarea#input{
-    flex:1 1 auto;min-width:0;resize:none;max-height:104px;
+    flex:1 1 auto;min-width:0;resize:none;max-height:104px;min-height:41px;
     border:1px solid var(--line);background:var(--card);border-radius:14px;
     padding:9px 12px;font:inherit;font-size:13.5px;line-height:1.45;color:var(--ink);
     outline:none;
@@ -957,6 +957,7 @@
     inp.placeholder = !S.issue ? '회의를 먼저 선택하세요'
       : (!S.token ? '설정에서 토큰을 넣으면 말할 수 있어요'
       : '회의에 말 걸기… (예: 다음 주 광고 소재 기획안 짜줘)');
+    autoGrow();
   }
 
   /* ================= actions ================= */
