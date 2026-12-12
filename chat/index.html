@@ -198,11 +198,11 @@
     padding:8px 10px calc(8px + var(--safe-b));
     box-shadow:0 -6px 18px rgba(120,96,60,.06);
   }
-  .chips{display:flex;gap:5px;overflow-x:auto;padding:1px 1px 7px;scrollbar-width:none}
+  .chips{display:flex;gap:4px;overflow-x:auto;padding:1px 1px 7px;scrollbar-width:none}
   .chips::-webkit-scrollbar{display:none}
   .chip{
-    flex:0 0 auto;font-size:11px;font-weight:700;letter-spacing:.02em;
-    padding:5px 10px;border-radius:999px;border:1px solid var(--line);
+    flex:0 0 auto;font-size:10.5px;font-weight:700;letter-spacing:.01em;
+    padding:5px 8px;border-radius:999px;border:1px solid var(--line);
     background:var(--card);color:var(--ink-soft);white-space:nowrap;
   }
   .chip.on{color:#fff;border-color:transparent}
@@ -370,6 +370,9 @@
       <div class="rooms" id="rooms"></div>
       <div class="btnrow">
         <button class="btn primary" id="btnNewRoom">+ 새 회의</button>
+        <button class="btn ghost" id="btnOpenGithub">GitHub에서 열기</button>
+      </div>
+      <div class="btnrow">
         <button class="btn ghost" id="btnCloseRooms">닫기</button>
       </div>
       <p class="footnote">공개 저장소예요. 이 방의 대화는 누구나 읽을 수 있으니 개인정보·비밀번호·키는 올리지 마세요.</p>
@@ -389,8 +392,10 @@
     owner: 'Joker-xXxX',
     repo: 'office',
     label: 'office-chat',
-    pollMs: 5000,
+    pollMs: 5000,          // 토큰 있을 때 (5,000회/시간)
     slowMs: 60000,
+    guestPollMs: 90000,    // 토큰 없을 때 (비인증 60회/시간 한도)
+    guestIssuesMs: 900000,
     issuesMs: 60000
   };
   var SPEAKERS = {
@@ -690,6 +695,7 @@
       if (S.comments[i].speaker === 'USER') { lastUser = i; break; }
     }
     var after = 0, cap = S.maxTurns;
+    if (lastUser === -1) { cap = 0; }
     if (lastUser > -1) {
       for (var j = lastUser + 1; j < S.comments.length; j++) {
         if (S.comments[j].speaker !== 'USER') after++;
@@ -776,7 +782,7 @@
   function renderHint(){
     var h = $('hint');
     if (!S.token) {
-      h.innerHTML = '<b>읽기 전용</b> — 설정에서 GitHub 토큰을 넣으면 폰에서 바로 말할 수 있어요.';
+      h.innerHTML = '<b>읽기 전용 · 90초 동기화</b> — 설정에서 GitHub 토큰을 넣으면 5초 실시간으로 바뀌고 폰에서 바로 말할 수 있어요.';
       h.classList.add('show');
       return;
     }
@@ -894,7 +900,7 @@
       setStatus('bad', '한도 소진' + (at ? ' · ' + at + ' 회복' : ''));
       return;
     }
-    setStatus('live', '연결됨 · 5초 동기화');
+    setStatus('live', S.token ? '연결됨 · 5초 동기화' : '읽기 전용 · 90초 동기화');
     S.slow = false;
   }
 
@@ -1041,7 +1047,8 @@
   /* ================= polling ================= */
   function schedulePoll(){
     clearTimeout(S.pollTimer);
-    var wait = (S.rate && S.rate.remaining === 0) ? CFG.slowMs : CFG.pollMs;
+    var base = S.token ? CFG.pollMs : CFG.guestPollMs;
+    var wait = (S.rate && S.rate.remaining === 0) ? CFG.slowMs : base;
     S.pollTimer = setTimeout(function(){
       if (document.hidden) { schedulePoll(); return; }
       fetchComments().then(schedulePoll, schedulePoll);
@@ -1049,11 +1056,13 @@
   }
   function scheduleIssues(){
     clearInterval(S.issuesTimer);
+    var every = S.token ? CFG.issuesMs : CFG.guestIssuesMs;
     S.issuesTimer = setInterval(function(){
       if (document.hidden) return;
       fetchIssues().catch(function(){});
-    }, CFG.issuesMs);
+    }, every);
   }
+  function restartPolling(){ schedulePoll(); scheduleIssues(); }
 
   /* ================= boot ================= */
   function boot(){
@@ -1076,6 +1085,10 @@
     $('btnCloseSettings').addEventListener('click', function(){ closeSheet('sheetSettings'); });
     $('btnCloseRooms').addEventListener('click', function(){ closeSheet('sheetRooms'); });
     $('btnNewRoom').addEventListener('click', newRoom);
+    $('btnOpenGithub').addEventListener('click', function(){
+      if (!S.issue) return;
+      window.open('https://github.com/' + CFG.owner + '/' + CFG.repo + '/issues/' + S.issue.number, '_blank', 'noopener');
+    });
     $('btnSend').addEventListener('click', send);
 
     ['sheetSettings','sheetRooms'].forEach(function(id){
@@ -1089,12 +1102,14 @@
       $('tokenState').textContent = v ? '토큰 저장됨 · 이 브라우저에만 보관' : '토큰 없음 · 읽기 전용';
       updateInputState(); renderHint();
       toast(v ? '토큰을 저장했어요' : '토큰을 지웠어요');
+      restartPolling();
       fetchComments().catch(function(){});
     });
     $('btnClearToken').addEventListener('click', function(){
       S.token = ''; lsDel(LS.token); $('token').value = '';
       $('tokenState').textContent = '토큰 없음 · 읽기 전용';
       updateInputState(); renderHint(); toast('토큰을 지웠어요');
+      restartPolling();
     });
     $('btnTestToken').addEventListener('click', function(){
       var v = $('token').value.trim();
@@ -1120,6 +1135,7 @@
     fetchIssues().then(function(){ return fetchComments(); }).catch(function(err){ handleApiError(err); });
     scheduleIssues();
     schedulePoll();
+    markLive();
 
     // 설치 안내 (iOS 홈 화면 추가)
     window.addEventListener('focus', function(){ autoGrow(); });
