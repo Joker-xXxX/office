@@ -851,6 +851,19 @@
         selectIssue(pick, true);
       }
       return S.issues;
+    }).catch(function(err){
+      // 네트워크/한도 문제라도 마지막으로 본 회의 목록은 보여준다
+      var rec = cacheGet('issues');
+      if (rec && rec.d && rec.d.length) {
+        S.issues = rec.d.filter(function(x){ return !x.pull_request; });
+        renderRooms();
+        if (!S.issue && S.issues.length) {
+          var saved = +lsGet(LS.issue, 0);
+          var pick = S.issues.filter(function(x){ return x.number === saved; })[0] || S.issues[0];
+          selectIssue(pick, true);
+        }
+      }
+      throw err;
     });
   }
 
