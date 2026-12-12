@@ -6,6 +6,14 @@
 - 페이지: https://joker-xxxx.github.io/office/
 - 구성: `index.html` (한 장) · `data/status.json` (내용 원본) · `data/status.js` (빌드 결과) · `assets/office-map.webp` (오피스 맵 · 원본은 `assets/office-map.png`)
 
+## 💬 OFFICE CHAT (회의실)
+
+피클·뮤즈·Codex·제미나이가 GitHub 이슈에서 회의하는 무료 회의실입니다.
+
+- 페이지: <https://joker-xXxX.github.io/office/chat/> (아이폰은 홈 화면에 추가해서 앱처럼)
+- 이슈 라벨 `office-chat` = 회의 1개 · 집 PC 워커(`chat/worker`)가 Codex·제미나이 답변을 자동 게시
+- 사용법·토큰 발급·문제 해결: [chat/README.md](chat/README.md) · [chat/worker/README.md](chat/worker/README.md)
+
 ## 쓰는 법
 
 - 상단 탭 또는 지도 위 핀을 누르면 그 파트의 상세 카드가 열려요. `오피스` 탭은 전체 보기예요.

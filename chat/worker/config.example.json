@@ -1,0 +1,31 @@
+{
+  "_readme": "이 파일을 config.json 으로 복사해서 필요한 값만 고치면 됩니다. 없으면 기본값으로 돕니다.",
+  "repo": "Joker-xXxX/office",
+  "label": "office-chat",
+  "poll_seconds": 5,
+  "quiet_seconds": 30,
+  "turn_gap_seconds": 2,
+  "max_total_turns": 60,
+  "history_comments": 12,
+  "history_chars": 5200,
+  "persona": {
+    "CODEX": "개발·구현 담당. 코드 구조, 버그 원인, 실제로 돌아가는 구현안, 테스트 방법을 다룬다.",
+    "GEMINI": "기획·마케팅·리서치 담당. 타깃·메시지·채널 판단과 근거 숫자를 붙인다."
+  },
+  "agents": {
+    "CODEX": {
+      "enabled": true,
+      "cmd": ["codex", "exec", "--skip-git-repo-check", "{prompt}"],
+      "fallbacks": [["exec", "{prompt}"], ["{prompt}"]],
+      "timeout": 300,
+      "cwd": "work"
+    },
+    "GEMINI": {
+      "enabled": true,
+      "cmd": ["gemini", "-p", "{prompt}"],
+      "fallbacks": [["--prompt", "{prompt}"]],
+      "timeout": 240,
+      "cwd": "work"
+    }
+  }
+}

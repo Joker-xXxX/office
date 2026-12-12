@@ -1,1 +1,9 @@
 .DS_Store
+
+# OFFICE CHAT worker (로컬 전용)
+chat/worker/token.txt
+chat/worker/config.json
+chat/worker/work/
+chat/worker/worker.log
+chat/worker/worker.log.1
+chat/worker/__pycache__/
