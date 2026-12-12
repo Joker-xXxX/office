@@ -854,28 +854,36 @@
     });
   }
 
-  function fetchComments(opts){
+  function fetchComments(){
     if (!S.issue) return Promise.resolve();
-    opts = opts || {};
     var n = S.issue.number;
-    var path = repoPath('/issues/' + n + '/comments?per_page=100&sort=created&direction=asc');
-    return api(path, { etag: 'c' + n }).then(function(r){
-      if (r.status === 304) {
+    var base = repoPath('/issues/' + n + '/comments?per_page=100');
+    return api(base + '&page=1', { etag: 'c' + n + ':1' })
+      .then(function(r){
+        if (r.status === 304) return 'unchanged';
+        var list = r.data || [];
+        if (list.length < 100 || !r.more) return list;
+        var m = r.more.match(/[?&]page=(\d+)>[^,]*rel="last"/);
+        if (!m || +m[1] < 2) return list;
+        return api(base + '&page=' + m[1], { etag: 'c' + n + ':last' }).then(function(r2){
+          return (r2.status === 304) ? list : (r2.data || list);
+        });
+      })
+      .then(function(res){
+        if (res === 'unchanged') { S.ready = true; markLive(); return; }
+        var list = Array.isArray(res) ? res : [];
+        S.comments = list.map(parseComment);
+        cacheSet('cd' + n, list, null);
+        var last = S.comments.length ? S.comments[S.comments.length - 1] : null;
+        if (last && last.max) { S.maxTurns = last.max; paintTurns(); }
+        renderFeed();
+        renderTurnPill();
         S.ready = true;
         markLive();
-        return;
-      }
-      var list = r.data || [];
-      S.comments = list.map(parseComment);
-      var last = S.comments.length ? S.comments[S.comments.length - 1] : null;
-      if (last && last.max) { S.maxTurns = last.max; paintTurns(); }
-      renderFeed();
-      renderTurnPill();
-      S.ready = true;
-      markLive();
-    }).catch(function(err){
-      handleApiError(err);
-    });
+      })
+      .catch(function(err){
+        handleApiError(err);
+      });
   }
 
   function handleApiError(err){
@@ -913,7 +921,7 @@
     renderHeader();
     renderFeed();
     // 캐시로 먼저 그리고 네트워크로 갱신
-    var rec = cacheGet('c' + it.number);
+    var rec = cacheGet('cd' + it.number);
     if (rec && rec.d && rec.d.length) {
       S.comments = rec.d.map(parseComment);
       var last = S.comments[S.comments.length - 1];

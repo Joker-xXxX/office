@@ -258,8 +258,18 @@ class GitHub:
         return self.get(path, etag_key=f"issues:{state}")
 
     def comments(self, number: int):
-        path = f"/repos/{self.repo}/issues/{number}/comments?per_page=100&sort=created&direction=asc"
-        return self.get(path, etag_key=f"comments:{number}")
+        # GitHub 이슈 댓글은 항상 오래된 순으로 온다(sort/direction 미지원). 최대 5페이지까지 이어 받는다.
+        out = []
+        page = 1
+        while page <= 5:
+            path = f"/repos/{self.repo}/issues/{number}/comments?per_page=100&page={page}"
+            status, data = self.get(path, etag_key=f"comments:{number}:{page}")
+            data = data or []
+            out.extend(data)
+            if len(data) < 100:
+                break
+            page += 1
+        return 200, out
 
 
 class ApiError(Exception):
@@ -558,8 +568,6 @@ def show_list(gh: GitHub, cfg: dict) -> int:
 def process_issue(gh: GitHub, issue: dict, cfg: dict, dry: bool, posted: dict) -> bool:
     number = issue["number"]
     status, comments = gh.comments(number)
-    if status == 304:
-        comments = gh.cache.get(f"comments:{number}") or []
     comments = comments or []
     # 이슈 본문도 첫 발언으로 취급(웹에서 직접 회의를 열었을 때도 동작)
     if issue.get("body") and MARKER_RE.search(issue.get("body") or ""):
