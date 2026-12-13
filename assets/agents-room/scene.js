@@ -638,6 +638,7 @@
     '<radialGradient id="lampGlow" cx=".5" cy=".5" r=".5">',
     '<stop offset="0" stop-color="#ffe9b8" stop-opacity=".85"/><stop offset=".55" stop-color="#ffd99a" stop-opacity=".3"/><stop offset="1" stop-color="#ffd99a" stop-opacity="0"/>',
     '</radialGradient>',
+    '<linearGradient id="stageBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8f3e8"/><stop offset=".62" stop-color="#efe7d7"/><stop offset="1" stop-color="#e8dfcd"/></linearGradient>',
     '<radialGradient id="vignette" cx=".5" cy=".45" r=".72">',
     '<stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#4a3a26" stop-opacity=".16"/>',
     '</radialGradient>'
@@ -652,6 +653,7 @@
     var defs = '<defs>' + sky + DEFS.replace(/<linearGradient id="sky"[\s\S]*?<\/linearGradient>/, '') + '</defs>';
     return '<svg viewBox="0 0 800 640" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="AI 오피스 3D 뷰">' +
       defs +
+      '<rect x="0" y="0" width="800" height="640" fill="url(#stageBg)"/>' +
       '<g transform="translate(340,191) scale(1.26)">' + inner + '</g>' +
       '<rect x="0" y="0" width="800" height="640" fill="url(#vignette)" pointer-events="none"/>' +
       '</svg>';

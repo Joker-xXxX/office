@@ -432,7 +432,6 @@
                 : S.view === 'agents' ? '에이전트'
                   : S.view.indexOf('channel:') === 0 ? '#' + (S.view.split(':')[1] === 'work' ? ' 업무' : ' 자유대화') : 'Agents Room';
     var right = '';
-    if (S.view === 'room') right = '<button class="mt-btn" data-act="rail" aria-label="작업 관리">' + ic('sliders', 16) + '</button>';
     if (S.view === 'kanban') right = '<button class="mt-btn" data-act="new-card" aria-label="새 카드">' + ic('plus', 16) + '</button>';
     return '<div class="m-top"><button class="mt-btn" data-act="nav" aria-label="메뉴">' + ic('menu', 17) + '</button>' +
       '<div class="mt-title">' + esc(title) + '</div><div class="mt-right">' + right + '</div></div>';
@@ -833,6 +832,7 @@
     var app = $('#app');
     if (!app) return;
     app.className = 'app' + (S.navOpen ? ' nav-open' : '');
+    app.setAttribute('data-view', S.view);
     app.innerHTML = sidebarHTML() + '<div class="main">' + mobileTopHTML() + '<div class="content">' + viewHTML() + '</div></div>' + tabbarHTML();
     if (S.navOpen) {
       var scrim = document.createElement('div');

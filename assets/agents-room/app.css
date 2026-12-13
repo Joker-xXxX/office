@@ -738,6 +738,8 @@ svg{display:block}
     background:var(--accent);color:#fff;font-size:8.5px;display:grid;place-items:center}
   .content{padding-bottom:0}
   .room-main{padding-bottom:0}
+  .app[data-view="office"] .m-top{display:none}
+  .composer-wrap{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
   .kb{padding-bottom:62px}
   .vp{padding-bottom:62px}
   .office{padding-bottom:62px}
@@ -760,6 +762,8 @@ svg{display:block}
   .rb-title{font-size:15.5px;max-width:46vw}
   .rb-actions{gap:6px}
   .rb-actions .btn.pause{display:none}
+  .rb-actions .win{display:none}
+  .rb-actions .rail-open{display:grid}
   .pipeline{padding:8px 10px 14px;overflow-x:auto;scrollbar-width:none}
   .pipeline::-webkit-scrollbar{display:none}
   .stage{width:78px;flex:0 0 78px;gap:6px}
