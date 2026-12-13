@@ -68,13 +68,14 @@
   function charSVG(key, size) {
     var s = size || 40;
     var body = {
-      dots: '<ellipse cx="24" cy="40" rx="15" ry="4" fill="rgba(0,0,0,.18)"/>' +
-        '<path d="M8 34c0-9 3-15 7-17 2-1 3-2 3-3h4c0 1 1 2 3 3 4 2 7 8 7 17 0 4-2 6-6 6H14c-4 0-6-2-6-6z" fill="url(#dotsG)"/>' +
-        '<path d="M5 15c-1-3 2-6 6-6h14c4 0 6 2 5 5-1 2-3 3-6 3H11c-3 0-5 0-6-2z" fill="#23242b"/>' +
-        '<path d="M9 12c3-2 8-2 11-1" stroke="#3a3c46" stroke-width="1.4" fill="none"/>' +
-        '<ellipse cx="16.5" cy="30" rx="2.6" ry="3.4" fill="#101217"/><ellipse cx="26.5" cy="30" rx="2.6" ry="3.4" fill="#101217"/>' +
-        '<circle cx="15.6" cy="28.6" r="1" fill="#fff" opacity=".9"/><circle cx="25.6" cy="28.6" r="1" fill="#fff" opacity=".9"/>' +
-        '<ellipse cx="24" cy="19" rx="4" ry="2.4" fill="rgba(255,255,255,.22)"/>',
+      dots: '<ellipse cx="24" cy="41" rx="14" ry="3.6" fill="rgba(0,0,0,.18)"/>' +
+        '<path d="M24 13c8.6 0 15 6.4 15 14.4 0 8.2-6.4 14-15 14s-15-5.8-15-14C9 19.4 15.4 13 24 13z" fill="url(#dotsG)"/>' +
+        '<ellipse cx="18" cy="19.5" rx="3.6" ry="2.2" fill="rgba(255,255,255,.25)"/>' +
+        '<path d="M9.6 15.4c-1.2-4.4 4.2-8.2 14.4-8.2s15.6 3.8 14.4 8.2c-.6 2.2-5.6 3.2-14.4 3.2S10.2 17.6 9.6 15.4z" fill="#23242b"/>' +
+        '<path d="M12.4 13.4c2.4-2.4 7.4-3.6 11.6-3.2" stroke="#3c3e49" stroke-width="1.3" fill="none" stroke-linecap="round"/>' +
+        '<ellipse cx="18.4" cy="29" rx="2.7" ry="3.5" fill="#0f1116"/><ellipse cx="29.6" cy="29" rx="2.7" ry="3.5" fill="#0f1116"/>' +
+        '<circle cx="17.4" cy="27.6" r="1.05" fill="#fff" opacity=".92"/><circle cx="28.6" cy="27.6" r="1.05" fill="#fff" opacity=".92"/>' +
+        '<path d="M21.6 34.4q2.4 1.4 4.8 0" stroke="#1c3550" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".5"/>',
       muse: '<ellipse cx="24" cy="42" rx="14" ry="3.6" fill="rgba(0,0,0,.15)"/>' +
         '<g fill="#efe6d4">' +
         '<circle cx="13" cy="17.5" r="5.4"/><circle cx="35" cy="17.5" r="5.4"/>' +
@@ -92,10 +93,9 @@
       grok: '<ellipse cx="24" cy="42" rx="14" ry="4" fill="rgba(0,0,0,.22)"/>' +
         '<circle cx="24" cy="24" r="17.4" fill="url(#grokG)"/>' +
         '<ellipse cx="19" cy="15.5" rx="6.4" ry="4.4" fill="rgba(255,255,255,.16)"/>' +
-        '<rect x="12.8" y="21.2" width="8.2" height="3.1" rx="1.55" fill="#fff" transform="rotate(-16 16.9 22.7)"/>' +
-        '<rect x="27" y="21.2" width="8.2" height="3.1" rx="1.55" fill="#fff" transform="rotate(16 31.1 22.7)"/>' +
-        '<path d="M20,32.5q4,2.6 8,0" stroke="rgba(255,255,255,.55)" stroke-width="1.6" fill="none" stroke-linecap="round"/>' +
-        '<ellipse cx="24" cy="39" rx="7" ry="2.2" fill="rgba(60,30,120,.25)"/>',
+        '<ellipse cx="17.6" cy="22.6" rx="4.6" ry="3" transform="rotate(-15 17.6 22.6)" fill="#fff"/>' +
+        '<ellipse cx="30.4" cy="22.6" rx="4.6" ry="3" transform="rotate(15 30.4 22.6)" fill="#fff"/>' +
+        '<ellipse cx="24" cy="39.5" rx="7.4" ry="2.1" fill="rgba(50,20,110,.28)"/>',
       pickle: '<ellipse cx="24" cy="43" rx="13" ry="3.6" fill="rgba(0,0,0,.2)"/>' +
         '<g>' +
         '<path d="M24 5c4.6 0 7 2.4 7 5.6 2.6-1.6 5.6-.8 7.2 1.4 1.9 2.6 1.4 6-.8 7.6 2 1.8 2.3 5.2.4 7.6-1.7 2.1-4.8 2.6-7.2 1.1.2 3.3-2.5 6-5.8 6h-1.6c-3.3 0-6-2.7-5.8-6-2.4 1.5-5.5 1-7.2-1.1-1.9-2.4-1.6-5.8.4-7.6-2.2-1.6-2.7-5-.8-7.6 1.6-2.2 4.6-3 7.2-1.4C17 7.4 19.4 5 24 5z" fill="url(#pickleG)"/>' +

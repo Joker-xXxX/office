@@ -217,7 +217,7 @@ svg{display:block}
 
 /* pipeline */
 .pipeline{
-  position:relative;display:flex;align-items:flex-start;gap:0;max-width:900px;
+  position:relative;display:flex;align-items:flex-start;gap:0;
   padding:14px 22px 22px;flex:0 0 auto;
   border-bottom:1px solid var(--line-soft);
   background:
@@ -504,10 +504,10 @@ svg{display:block}
   border-left:4px solid #c8843c;padding-left:9px}
 .floor .fl{font-size:12px;font-weight:800;color:#8a7b66;flex:0 0 18px}
 .floor.on .fl{color:#c8843c}
-.floor .fm{min-width:0;flex:1}
+.floor .fm{min-width:0;flex:1;display:flex;flex-direction:column;align-items:flex-start}
 .floor .ft{font-size:12.2px;font-weight:750;color:#4a3f33;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.02em}
 .floor.on .ft{color:#8a5424}
-.floor .fb{display:inline-block;margin-top:3px;font-size:9.6px;font-weight:800;color:#8a7b66;
+.floor .fb{display:inline-block;margin-top:4px;align-self:flex-end;font-size:9.6px;font-weight:800;color:#8a7b66;
   background:#f0e7d7;padding:1px 6px;border-radius:5px;letter-spacing:-.01em;white-space:nowrap}
 .floor.on .fb{background:#f8e2c4;color:#a2692b}
 .floor .fb.hot{background:#fbe3d9;color:#b4603c}

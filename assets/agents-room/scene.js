@@ -379,9 +379,9 @@
   function sceneExec(mode) {
     var pal = { wall: '#ece4d5', wall2: '#e4dbc9' };
     var s = shell(pal, mode);
-    s += windowWall(250, 418, mode);
+    s += windowWall(232, 392, mode);
     s += pictureWall(52, 118, 66, 132, '#efe7d4');
-    s += rug(24, 150, 330, 316, '#d9d6ce', '#c2beb4');
+    s += rug(44, 146, 306, 302, '#d9d6ce', '#c2beb4');
 
     // 왼쪽 책상 + 의자 + 인물
     s += desk(40, 66, 132, 62, 52, '#c69f70');
@@ -652,7 +652,7 @@
     var defs = '<defs>' + sky + DEFS.replace(/<linearGradient id="sky"[\s\S]*?<\/linearGradient>/, '') + '</defs>';
     return '<svg viewBox="0 0 800 640" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="AI 오피스 3D 뷰">' +
       defs +
-      '<g transform="translate(352,214)">' + inner + '</g>' +
+      '<g transform="translate(340,191) scale(1.26)">' + inner + '</g>' +
       '<rect x="0" y="0" width="800" height="640" fill="url(#vignette)" pointer-events="none"/>' +
       '</svg>';
   }
