@@ -62,3 +62,17 @@ python3 -m http.server 8765
 
 (앱은 `file://`로 열어도 대부분 동작하지만, 브라우저에 따라 스크립트 로딩이 막힐 수 있어
 간단한 정적 서버로 확인하는 것을 권장합니다.)
+
+## 공개 페이지에 개인정보 올리기 전 (2026-12-14 보안점검 반영)
+
+이 저장소는 공개(GitHub Pages)입니다. `data/status.json` 은 물론 **정적 페이지 파일**
+(`index.html`, `assets/agents-room/app.js`, `chat/index.html`, `storytoob/js/*` 등)에
+메일 주소·계정번호·금액을 손으로 적으면 그대로 인터넷에 나갑니다.
+
+커밋 전에 한 번 돌려 주세요:
+
+```bash
+python3 update_dashboard.py --check     # 민감정보 없음 ✓ 이어야 커밋
+```
+
+스캔은 `status.json` + 페이지 파일 16개를 이메일·휴대전화·주민번호·계좌/카드·12자리 계정번호·구체적 금액으로 검사합니다.
