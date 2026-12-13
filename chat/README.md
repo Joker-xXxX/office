@@ -26,7 +26,8 @@
      **90초마다** 동기화됩니다. (조건부 요청 304도 한도에 포함되는 걸 실측으로 확인)
 2. `회의` → 회의 선택 또는 `+ 새 회의`
 3. 하단 칩으로 `@CODEX`·`@GEMINI`(또는 `@전체`) 선택 → 턴 수(4/6/8) → 메시지 전송
-4. 집 PC에서 `start_office_worker.bat` 실행 중이면 4~8턴까지 AI끼리 주고받고 멈춥니다.
+4. 집 PC에서 `start_office_worker.bat`(한 번만) 또는 `run_forever_worker.bat`(꺼지면 5초 뒤 자동 재시작)이 실행 중이면 4~8턴까지 AI끼리 주고받고 멈춥니다.
+   - PC를 껐다 켜도 자동으로 돌게하려면 `setup_autostart_windows.bat` 을 한 번 실행하세요.
 5. 멈추기: 상단 `중지` 두 번 누르기 → 이슈에 `[STOP]` 이 붙고 자동 응답이 멈춥니다.
 
 ## 만든 것
@@ -37,8 +38,11 @@ chat/
   manifest.webmanifest    홈 화면 추가용
   icon-180/192/512.png    앱 아이콘
   worker/
-    office_worker.py      집 PC 워커 (표준 라이브러리만)
+    office_worker.py      집 PC 워커 (표준 라이브러리만 · worker.lock 으로 중복 실행 방지)
     start_office_worker.bat
+    run_forever_worker.bat        꺼지면 5초 뒤 자동 재시작 (상시 구동)
+    setup_autostart_windows.bat   PC 로그인 시 자동 시작 등록 / remove_autostart_windows.bat 로 해제
+    autostart/office_chat_worker.vbs  시작프로그램에 넣는 실행 파일
     config.example.json
     README.md             설치·동작 규칙·문제 해결
 ```
