@@ -1009,6 +1009,9 @@ def show_check(gh: GitHub, token: str, cfg: dict) -> int:
     print(f"라벨        : {cfg['label']}")
     print(f"토큰        : {mask(token)}")
     print(f"파이썬      : {sys.version.split()[0]} ({sys.executable})")
+    users = ", ".join(sorted(allowed_users(cfg))) or "(없음 — 저장소 관리자만)"
+    print(f"회의 발언   : {users} · 또는 저장소 OWNER/MEMBER/COLLABORATOR")
+    print(f"최대 턴 수  : {min(int(cfg.get('max_total_turns') or 8), HARD_MAX_TURNS)} (하드 상한 {HARD_MAX_TURNS})")
     busy, pid = lock_status()
     lock_note = f"실행 중 (PID {pid})" if busy else "없음 (새로 켜도 됨)"
     print(f"중복 실행 락: {lock_note} · {lock_path()}")
@@ -1017,6 +1020,8 @@ def show_check(gh: GitHub, token: str, cfg: dict) -> int:
         state = exe if exe else "❌ 못 찾음"
         print(f"{agent:<6} CLI : {state} (timeout {spec.get('timeout')}s)")
         print(f"{'':<6} 전달 : {delivery_label(spec)}")
+        if "codex" in str((spec.get("cmd") or [""])[0]).lower():
+            print(f"{'':<6} 안전 : --sandbox read-only 고정 · 환경변수 화이트리스트")
 
     ok = True
     if not token:
