@@ -527,7 +527,9 @@ svg{display:block}
 .pill.wait{background:#fbe6d5;color:#a9663a}
 
 .scene-wrap{position:relative;flex:1;min-height:0;border-radius:18px;overflow:hidden;
-  background:linear-gradient(180deg,#f8f3e8,#efe7d7 62%,#e8dfcd);
+  background:
+    radial-gradient(90% 80% at 66% 2%, #fffdf7 0%, rgba(255,253,247,0) 58%),
+    linear-gradient(180deg,#f8f3e8,#efe7d7 62%,#e8dfcd);
   max-width:1360px;
   border:1px solid #e6dcc9;box-shadow:inset 0 1px 0 #fff,0 10px 26px rgba(150,120,80,.08)}
 .scene-wrap svg{width:100%;height:100%;display:block}
@@ -537,7 +539,7 @@ svg{display:block}
 .scene-badge i{width:5px;height:5px;border-radius:99px;background:#79a06a;display:block}
 
 /* floating boards */
-.floaters{position:absolute;left:12px;top:12px;display:flex;flex-direction:column;gap:8px;width:min(246px,46%)}
+.floaters{position:absolute;left:clamp(10px, calc(50% - 430px), 35%);top:12px;display:flex;flex-direction:column;gap:8px;width:min(246px,46%)}
 .fl-card{background:rgba(255,252,247,.86);border:1px solid rgba(219,205,183,.9);border-radius:10px;
   padding:7px 9px 8px;backdrop-filter:blur(7px);box-shadow:0 8px 22px rgba(120,95,60,.12)}
 .fl-h{display:flex;align-items:center;gap:5px;font-size:8.6px;font-weight:800;letter-spacing:.06em;color:#9a8d7a;margin-bottom:5px}

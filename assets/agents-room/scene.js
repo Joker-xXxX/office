@@ -653,9 +653,7 @@
     var defs = '<defs>' + sky + DEFS.replace(/<linearGradient id="sky"[\s\S]*?<\/linearGradient>/, '') + '</defs>';
     return '<svg viewBox="0 0 800 640" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="AI 오피스 3D 뷰">' +
       defs +
-      '<rect x="0" y="0" width="800" height="640" fill="url(#stageBg)"/>' +
       '<g transform="translate(347,205) scale(1.12)">' + inner + '</g>' +
-      '<rect x="0" y="0" width="800" height="640" fill="url(#vignette)" pointer-events="none"/>' +
       '</svg>';
   }
 
