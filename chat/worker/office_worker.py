@@ -17,7 +17,16 @@ GitHub 이슈(라벨 office-chat)를 5초마다 읽어서, 사용자 발언에 C
   --dry-run      GitHub에 게시하지 않고 "무엇을 할지"만 출력
   --issue 7      이슈 #7 하나만 보기
   --list         현재 열린 회의(이슈) 목록만 보기
+  --no-lock      중복 실행 락을 잡지 않고 실행(디버깅용)
   --help         전체 옵션
+
+상시 실행
+  `run_forever_worker.bat` — 워커가 끝나면 5초 뒤 스스로 다시 켭니다.
+  `setup_autostart_windows.bat` — PC에 로그인하면 위 파일이 자동으로 뜨게 등록합니다.
+
+중복 실행 방지
+  워커는 같은 폴더의 `worker.lock` 파일 락을 잡고 돌아서, 창을 두 번 켜도 하나만 돕니다.
+  이미 돌고 있으면 안내를 남기고 종료 코드 3으로 끝납니다(재시작 루프도 3을 보면 멈춤).
 
 표준 라이브러리만 사용합니다(pip 설치 필요 없음).
 """
@@ -41,7 +50,14 @@ from datetime import datetime, timezone, timedelta
 API = "https://api.github.com"
 HERE = os.path.dirname(os.path.abspath(__file__))
 KST = timezone(timedelta(hours=9))
-VERSION = "1.0.0"
+VERSION = "1.1.0"
+
+# 중복 실행 방지 락
+LOCK_FILENAME = "worker.lock"
+# 락 파일에 적는 PID 칸 크기(바이트) — 자리수를 고정해 덮어쓰기만 하고 자르지 않는다
+PID_FIELD = 12
+# 이미 다른 워커가 돌고 있다는 뜻의 종료 코드 — run_forever_worker.bat 는 이 코드를 보면 재시작을 멈춘다
+EXIT_ALREADY_RUNNING = 3
 
 MARKER_RE = re.compile(r"<!--\s*oc:\s*(\{.*?\})\s*-->", re.S)
 STOP_RE = re.compile(r"\[STOP\]", re.I)
@@ -170,6 +186,162 @@ def resolve_token(args) -> str:
             except Exception:
                 pass
     return ""
+
+
+# ---------------------------------------------------------------- 중복 실행 방지 락
+#  워커가 두 개 동시에 돌면 같은 사용자 발언에 두 번 답할 수 있어서, 파일 락 하나로 하나만 통과시킨다.
+#    · Windows: msvcrt.locking(LK_NBLCK) / Linux·macOS: fcntl.flock(LOCK_EX | LOCK_NB)
+#    · 락을 잡은 프로세스가 죽으면 OS 가 자동으로 풀어 준다(남은 락 파일은 다음 프로세스가 덮어씀)
+#    · 이미 잡혀 있으면 안내 후 종료 코드 3 — run_forever_worker.bat 는 3 을 보면 재시작하지 않는다
+if os.name == "nt":  # pragma: no cover - Windows 전용 분기
+    import msvcrt
+else:
+    import fcntl
+
+
+class AlreadyRunning(RuntimeError):
+    """다른 프로세스가 이미 락을 잡고 있다."""
+
+    def __init__(self, pid: int | None, path: str):
+        self.pid = pid
+        self.path = path
+        super().__init__(f"이미 실행 중 (PID {pid or '?'})")
+
+
+def lock_path() -> str:
+    """락 파일 경로 — 워커와 같은 폴더의 worker.lock."""
+    return os.path.join(HERE, LOCK_FILENAME)
+
+
+def _lock_open(path: str) -> int:
+    return os.open(path, os.O_RDWR | os.O_CREAT, 0o644)
+
+
+def _lock_prepare(fd: int) -> None:
+    """0바이트 파일에서 msvcrt.locking 이 실패하는 경우가 있어 PID 칸만큼 자리를 만들어 둔다."""
+    try:
+        if os.fstat(fd).st_size >= PID_FIELD:
+            return
+        os.lseek(fd, 0, os.SEEK_SET)
+        os.write(fd, b" " * (PID_FIELD - 1) + b"\n")
+    except OSError:
+        pass
+
+
+def _lock_take(fd: int) -> None:
+    """비차단 락 — 이미 잡혀 있으면 OSError."""
+    if os.name == "nt":  # pragma: no cover - Windows 전용 분기
+        os.lseek(fd, 0, os.SEEK_SET)
+        msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+    else:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
+def _lock_drop(fd: int) -> None:
+    if os.name == "nt":  # pragma: no cover - Windows 전용 분기
+        os.lseek(fd, 0, os.SEEK_SET)
+        msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+    else:
+        fcntl.flock(fd, fcntl.LOCK_UN)
+
+
+def _lock_pid(fd: int) -> int | None:
+    """락 파일에 적힌 PID(안내 문구용). Windows 는 잡힌 구간을 못 읽어 None 일 수 있다."""
+    try:
+        os.lseek(fd, 0, os.SEEK_SET)
+        raw = os.read(fd, PID_FIELD)
+        value = int(raw.decode("ascii", "ignore").strip() or "0")
+        return value or None
+    except (OSError, ValueError):
+        return None
+
+
+def _lock_write_pid(fd: int) -> None:
+    try:
+        os.lseek(fd, 0, os.SEEK_SET)
+        os.write(fd, f"{os.getpid():>{PID_FIELD - 1}}\n".encode("ascii"))
+    except OSError:
+        pass
+
+
+class InstanceLock:
+    """잡아 둔 락 — release() 하거나 프로세스가 끝나면 풀린다."""
+
+    def __init__(self, path: str, fd: int):
+        self.path = path
+        self.pid = os.getpid()
+        self._fd: int | None = fd
+
+    def release(self) -> None:
+        fd, self._fd = self._fd, None
+        if fd is None:
+            return
+        try:
+            _lock_drop(fd)
+        except OSError:
+            pass
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+
+    def __enter__(self) -> "InstanceLock":
+        return self
+
+    def __exit__(self, *_exc) -> None:
+        self.release()
+
+    def __del__(self):  # pragma: no cover - 인터프리터 종료 경로
+        try:
+            self.release()
+        except Exception:
+            pass
+
+
+def acquire_lock(path: str | None = None) -> InstanceLock:
+    """락을 잡는다. 다른 프로세스가 잡고 있으면 AlreadyRunning."""
+    target = path or lock_path()
+    fd = _lock_open(target)
+    _lock_prepare(fd)
+    try:
+        _lock_take(fd)
+    except OSError as exc:
+        pid = _lock_pid(fd)
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+        raise AlreadyRunning(pid, target) from exc
+    _lock_write_pid(fd)
+    return InstanceLock(target, fd)
+
+
+def lock_status(path: str | None = None) -> tuple[bool, int | None]:
+    """점검용 — 락이 잡혀 있는지만 확인하고 바로 놓는다. (실행 중 여부, PID)"""
+    target = path or lock_path()
+    try:
+        fd = _lock_open(target)
+    except OSError:
+        return False, None
+    _lock_prepare(fd)
+    try:
+        _lock_take(fd)
+    except OSError:
+        pid = _lock_pid(fd)
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+        return True, pid
+    try:
+        _lock_drop(fd)
+    except OSError:
+        pass
+    try:
+        os.close(fd)
+    except OSError:
+        pass
+    return False, None
 
 
 # ---------------------------------------------------------------- GitHub
@@ -518,6 +690,9 @@ def show_check(gh: GitHub, token: str, cfg: dict) -> int:
     print(f"라벨        : {cfg['label']}")
     print(f"토큰        : {mask(token)}")
     print(f"파이썬      : {sys.version.split()[0]} ({sys.executable})")
+    busy, pid = lock_status()
+    lock_note = f"실행 중 (PID {pid})" if busy else "없음 (새로 켜도 됨)"
+    print(f"중복 실행 락: {lock_note} · {lock_path()}")
     for agent, spec in cfg["agents"].items():
         exe = locate(spec["cmd"][0]) if spec.get("cmd") else None
         state = exe if exe else "❌ 못 찾음"
@@ -666,6 +841,12 @@ def main(argv=None) -> int:
     parser.add_argument("--check", action="store_true", help="토큰·저장소·CLI 점검")
     parser.add_argument("--list", action="store_true", help="열린 회의 목록")
     parser.add_argument("--quiet", action="store_true", help="대기 로그 줄이기")
+    parser.add_argument(
+        "--no-lock",
+        action="store_true",
+        dest="no_lock",
+        help="중복 실행 락을 잡지 않고 실행 (디버깅용 — 워커가 두 개 돌 수 있음)",
+    )
     parser.add_argument("--version", action="version", version=f"office_worker {VERSION}")
     args = parser.parse_args(argv)
 
@@ -683,6 +864,17 @@ def main(argv=None) -> int:
     if args.list:
         return show_list(gh, cfg)
 
+    # ↑ 점검·목록은 읽기만 하므로 락 없이도 돌 수 있게 둔다. 아래부터는 실제로 도는 모드다.
+    lock = None
+    if not args.no_lock:
+        try:
+            lock = acquire_lock()
+        except AlreadyRunning as exc:
+            say(f"❌ 이미 워커가 실행 중입니다 (PID {exc.pid or '?'}) · 락 파일 {exc.path}")
+            say("   같은 댓글에 두 번 답하지 않도록 새 워커는 켜지 않고 끝냅니다.")
+            say("   이미 떠 있는 워커 창을 쓰시고, 정말 강제로 켜려면 --no-lock 을 붙이세요.")
+            return EXIT_ALREADY_RUNNING
+
     say("=" * 58)
     say(f"OFFICE CHAT 워커 v{VERSION} 시작 · {cfg['repo']} · 라벨 {cfg['label']}")
     say(f"토큰 {mask(token)} · 폴링 {cfg['poll_seconds']}s"
@@ -693,6 +885,8 @@ def main(argv=None) -> int:
             say("⚠ 토큰 없이 DRY-RUN — 읽기만 합니다(비인증 한도 60회/시간)")
         else:
             say("❌ 토큰이 없습니다. 이 폴더에 token.txt(토큰 한 줄)를 만들거나 GITHUB_TOKEN 환경변수를 지정하세요.")
+            if lock is not None:
+                lock.release()
             return 2
 
     posted: dict[str, float] = {}
@@ -751,6 +945,9 @@ def main(argv=None) -> int:
     except KeyboardInterrupt:
         say("종료합니다 (Ctrl+C)")
         return 0
+    finally:
+        if lock is not None:
+            lock.release()
 
 
 if __name__ == "__main__":
