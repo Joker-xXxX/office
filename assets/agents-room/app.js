@@ -832,7 +832,7 @@
     var app = $('#app');
     if (!app) return;
     app.className = 'app' + (S.navOpen ? ' nav-open' : '');
-    app.setAttribute('data-view', S.view);
+    app.setAttribute('data-current', S.view);
     app.innerHTML = sidebarHTML() + '<div class="main">' + mobileTopHTML() + '<div class="content">' + viewHTML() + '</div></div>' + tabbarHTML();
     if (S.navOpen) {
       var scrim = document.createElement('div');
@@ -1195,6 +1195,7 @@
   document.addEventListener('click', function (e) {
     var t = e.target;
     if (!(t instanceof Element)) return;
+    if (t.closest('input,textarea,select')) return;
 
     var actEl = t.closest('[data-act]');
     if (actEl) {

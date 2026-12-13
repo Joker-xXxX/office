@@ -738,7 +738,7 @@ svg{display:block}
     background:var(--accent);color:#fff;font-size:8.5px;display:grid;place-items:center}
   .content{padding-bottom:0}
   .room-main{padding-bottom:0}
-  .app[data-view="office"] .m-top{display:none}
+  .app[data-current="office"] .m-top{display:none}
   .composer-wrap{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
   .kb{padding-bottom:62px}
   .vp{padding-bottom:62px}
