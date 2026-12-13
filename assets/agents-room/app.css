@@ -528,6 +528,7 @@ svg{display:block}
 
 .scene-wrap{position:relative;flex:1;min-height:0;border-radius:18px;overflow:hidden;
   background:linear-gradient(180deg,#f8f3e8,#efe7d7 62%,#e8dfcd);
+  max-width:1360px;
   border:1px solid #e6dcc9;box-shadow:inset 0 1px 0 #fff,0 10px 26px rgba(150,120,80,.08)}
 .scene-wrap svg{width:100%;height:100%;display:block}
 .scene-badge{position:absolute;left:14px;bottom:12px;display:flex;align-items:center;gap:6px;

@@ -654,7 +654,7 @@
     return '<svg viewBox="0 0 800 640" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="AI 오피스 3D 뷰">' +
       defs +
       '<rect x="0" y="0" width="800" height="640" fill="url(#stageBg)"/>' +
-      '<g transform="translate(340,191) scale(1.26)">' + inner + '</g>' +
+      '<g transform="translate(346,203) scale(1.14)">' + inner + '</g>' +
       '<rect x="0" y="0" width="800" height="640" fill="url(#vignette)" pointer-events="none"/>' +
       '</svg>';
   }
