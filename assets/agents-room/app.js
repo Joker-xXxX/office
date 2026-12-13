@@ -1272,11 +1272,22 @@
       case 'answer-submit': submitAnswer(); return true;
       case 'copy': {
         var r2 = curRoom();
-        var txt = '[' + r2.title + '] ' + (r2.desc || '') + '\n단계: ' + r2.stage + '/4 · ' + STAGES[r2.stage - 1].name + '\n담당: ' + AGENTS[r2.agent || 'dots'].name;
+        var txt = '[' + r2.title + '] ' + (r2.desc || '') +
+          '\n단계: ' + r2.stage + '/4 · ' + STAGES[r2.stage - 1].name +
+          '\n담당: ' + AGENTS[r2.agent || 'dots'].name +
+          '\n승인: ' + (r2.approve || '단계마다 승인') + ' · 전달: ' + (r2.deliver || '파일 · MCP');
+        var copied = false;
         try {
-          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt);
-        } catch (err) { }
-        toast('요청문을 복사했어요'); return true;
+          if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt); copied = true; }
+        } catch (err) { copied = false; }
+        openModal(mHead('요청문 복사') +
+          '<div class="m-body"><div class="m-note">' +
+          (copied ? '클립보드에 넣었어요. 복사가 안 되는 화면이라면 아래 내용을 길게 눌러 복사하세요.' : '아래 내용을 길게 눌러 복사한 뒤 에이전트 앱에 붙여넣으세요.') +
+          '</div>' +
+          '<div class="field"><textarea id="copyBox" readonly style="min-height:118px">' + esc(txt) + '</textarea></div>' +
+          '<div class="m-note">' + esc(r2.title) + ' · ' + r2.stage + '/4 ' + STAGES[r2.stage - 1].name + '</div></div>' +
+          '<div class="m-foot"><button class="btn primary" data-act="modal-close">닫기</button></div>');
+        return true;
       }
       case 'rtab': S.roomTab = el.getAttribute('data-tab'); render(); return true;
       case 'todeliv': S.roomTab = 'deliv'; render(); return true;

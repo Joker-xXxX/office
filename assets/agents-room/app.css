@@ -683,6 +683,7 @@ svg{display:block}
   padding:9px 11px;font-size:12.8px;color:#ececf5;outline:none;transition:border-color .15s}
 .field input:focus,.field textarea:focus,.field select:focus{border-color:var(--accent-line)}
 .field textarea{min-height:72px;resize:vertical;line-height:1.5}
+.field textarea[readonly]{user-select:text;-webkit-user-select:text;color:#dcdde8;line-height:1.55}
 .field .hint{font-size:10.4px;color:#6f7183}
 .field-row{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .seg{display:flex;gap:4px;background:#111219;border:1px solid #2a2b38;border-radius:9px;padding:3px}
