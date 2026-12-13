@@ -622,13 +622,14 @@ svg{display:block}
 .empty span{font-size:11.8px}
 
 /* rooms grid */
-.rooms-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(286px,1fr));gap:12px}
+.rooms-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;max-width:1280px}
 .room-card{padding:15px;border-radius:14px;background:linear-gradient(180deg,#171822,#131420);
   border:1px solid #23242f;text-align:left;display:flex;flex-direction:column;gap:10px;
   transition:transform .14s,box-shadow .16s,border-color .16s}
 .room-card:hover{transform:translateY(-2px);border-color:#303140;box-shadow:0 16px 36px rgba(0,0,0,.35)}
 .rc-top{display:flex;align-items:center;gap:7px}
-.rc-title{font-size:13.6px;font-weight:750;color:#f0f0f7;letter-spacing:-.02em}
+.rc-title{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-size:13.6px;font-weight:750;color:#f0f0f7;letter-spacing:-.02em}
 .rc-desc{font-size:11.6px;color:#8d8fa1;line-height:1.5;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .rc-pipe{display:flex;align-items:center;gap:0;margin-top:2px}
