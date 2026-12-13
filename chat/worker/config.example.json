@@ -5,7 +5,9 @@
   "poll_seconds": 5,
   "quiet_seconds": 30,
   "turn_gap_seconds": 2,
-  "max_total_turns": 60,
+  "max_total_turns": 8,
+  "_allowed_users_rule": "여기 적힌 GitHub 로그인(또는 저장소 OWNER/MEMBER/COLLABORATOR)의 댓글만 회의 발언으로 인정합니다. 외부인 댓글은 무시됩니다.",
+  "allowed_users": ["Joker-xXxX"],
   "history_comments": 12,
   "history_chars": 5200,
   "user_text_chars": 1600,
@@ -17,10 +19,10 @@
     "CODEX": {
       "enabled": true,
       "_cmd_rule": "프롬프트는 인자로 넣지 않습니다. {prompt} 를 쓰면 여러 줄일 때 자동으로 파일 전달로 바뀝니다.",
-      "cmd": ["codex", "exec", "--skip-git-repo-check", "-"],
+      "cmd": ["codex", "exec", "--sandbox", "read-only", "--skip-git-repo-check", "-"],
       "fallbacks": [
-        ["exec", "--skip-git-repo-check", "{file_prompt}"],
-        ["exec", "{file_prompt}"]
+        ["exec", "--sandbox", "read-only", "--skip-git-repo-check", "{file_prompt}"],
+        ["exec", "--sandbox", "read-only", "{file_prompt}"]
       ],
       "timeout": 300,
       "cwd": "work"

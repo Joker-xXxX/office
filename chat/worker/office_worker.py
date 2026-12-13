@@ -51,8 +51,52 @@ from datetime import datetime, timezone, timedelta
 API = "https://api.github.com"
 HERE = os.path.dirname(os.path.abspath(__file__))
 KST = timezone(timedelta(hours=9))
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 IS_WINDOWS = os.name == "nt"
+
+# ---------------------------------------------------------------- 보안 기본값
+# 공개 저장소(Joker-xXxX/office)는 GitHub 계정만 있으면 누구나 이슈에 댓글을 쓸 수 있다.
+# 그래서 '표식(<!-- oc: -->)이 있으면 회의 발언'이 아니라 **신뢰한 사람의 댓글만** 회의 발언으로 인정한다.
+TRUSTED_ASSOC = {"OWNER", "MEMBER", "COLLABORATOR"}
+DEFAULT_ALLOWED_USERS = ("Joker-xXxX",)
+# max(턴 수)를 사용자가 몇으로 적든 실제 실행 턴은 이 값을 넘지 않는다(공개 댓글로 60턴 태우기 방지)
+HARD_MAX_TURNS = 8
+# codex 는 샌드박스를 명시하지 않으면 PC 설정에 따라 쓰기까지 열린다 — 항상 읽기 전용으로 고정한다
+CODEX_SANDBOX_ARGS = ("--sandbox", "read-only")
+CODEX_DANGEROUS_FLAGS = {
+    "--dangerously-bypass-approvals-and-sandbox",
+    "--dangerously-bypass-approvals",
+    "--full-auto",
+    "--yolo",
+}
+# 자식 프로세스(CLI)에 넘길 환경변수 화이트리스트 — GITHUB_TOKEN·BOT_TOKEN 등을 상속하지 않는다
+ENV_ALLOW = {
+    "PATH", "PATHEXT", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC",
+    "TEMP", "TMP", "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA",
+    "HOMEDRIVE", "HOMEPATH", "PROGRAMDATA", "PROGRAMFILES", "PROGRAMFILES(X86)",
+    "PYTHONUTF8", "PYTHONIOENCODING", "NO_COLOR", "TERM", "LANG", "LC_ALL",
+    "SHELL", "USER", "LOGNAME", "PWD", "TZ",
+    "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME", "CODEX_HOME",
+    "OPENAI_API_KEY", "OPENAI_BASE_URL", "OPENAI_ORG_ID", "OPENAI_MODEL",
+    "GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_GENAI_USE_VERTEXAI",
+    "GOOGLE_CLOUD_PROJECT", "GOOGLE_CLOUD_LOCATION", "ANTHROPIC_API_KEY",
+}
+# 게시 직전에 가릴 비밀값 — 답변이 곧바로 공개 이슈에 올라간다
+SECRET_PATTERNS = (
+    (re.compile(r"\b\d{8,10}:[A-Za-z0-9_-]{30,}\b"), "[가린 봇 토큰]"),
+    (re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}"), "[가린 토큰]"),
+    (re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}"), "[가린 토큰]"),
+    (re.compile(r"\bAIza[0-9A-Za-z_\-]{20,}"), "[가린 키]"),
+    (re.compile(r"\bAQ\.[A-Za-z0-9_\-]{16,}"), "[가린 키]"),
+    (re.compile(r"\bsk-(?:ant-)?[A-Za-z0-9_\-]{16,}"), "[가린 키]"),
+    (re.compile(r"\beyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}"), "[가린 토큰]"),
+    (re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._\-]{16,}"), "Bearer [가린 토큰]"),
+    (re.compile(r"(?i)\b([A-Z0-9_]*(?:TOKEN|SECRET|API_KEY|PASSWORD))\s*[=:]\s*\S{8,}"), r"\1=[가림]"),
+    # 집 PC 사용자 폴더 경로 — 계정 이름이 드러난다
+    (re.compile(r"[A-Za-z]:\\Users\\[^\\\s\"']+"), r"C:\\Users\\[가림]"),
+    (re.compile(r"/home/[^/\s\"']+"), "/home/[가림]"),
+    (re.compile(r"/Users/[^/\s\"']+"), "/Users/[가림]"),
+)
 
 # 프롬프트 전달
 #   Windows 의 .cmd 래퍼(codex.CMD / gemini.cmd)는 여러 줄 인자를 첫 줄에서 잘라 버린다.
@@ -92,6 +136,8 @@ DEFAULTS = {
     "history_chars": 5200,
     "comment_char_cap": 12000,
     "user_text_chars": 1600,
+    # 이 로그인(또는 author_association OWNER/MEMBER/COLLABORATOR)의 댓글만 회의 발언으로 인정한다
+    "allowed_users": list(DEFAULT_ALLOWED_USERS),
     "persona": {
         "CODEX": (
             "개발·구현 담당. 코드 구조, 버그 원인, 실제로 돌아가는 구현안, 테스트 방법을 다룬다. "
@@ -106,10 +152,10 @@ DEFAULTS = {
         "CODEX": {
             "enabled": True,
             # `-` 는 "프롬프트를 표준입력에서 읽어라"는 뜻(codex exec 공식 동작). 여러 줄이 잘리지 않는다.
-            "cmd": ["codex", "exec", "--skip-git-repo-check", "-"],
+            "cmd": ["codex", "exec", "--sandbox", "read-only", "--skip-git-repo-check", "-"],
             "fallbacks": [
-                ["exec", "--skip-git-repo-check", "{file_prompt}"],
-                ["exec", "{file_prompt}"],
+                ["exec", "--sandbox", "read-only", "--skip-git-repo-check", "{file_prompt}"],
+                ["exec", "--sandbox", "read-only", "{file_prompt}"],
             ],
             "timeout": 300,
             "cwd": "work",
@@ -162,6 +208,32 @@ def mask(token: str) -> str:
     if not token:
         return "(없음)"
     return token[:4] + "…" + token[-4:] + f" ({len(token)}자)"
+
+
+def mask_secrets(text: str) -> str:
+    """게시 직전 비밀값·집 PC 경로를 가린다 — 답변은 곧바로 공개 이슈에 올라간다."""
+    out = text or ""
+    for pattern, repl in SECRET_PATTERNS:
+        out = pattern.sub(repl, out)
+    return out
+
+
+def normalize_logins(values) -> set[str]:
+    """config.allowed_users(문자열/배열)를 소문자 로그인 집합으로."""
+    if values is None:
+        values = DEFAULT_ALLOWED_USERS
+    if isinstance(values, str):
+        values = [values]
+    out = set()
+    for value in values if isinstance(values, (list, tuple, set)) else []:
+        name = str(value or "").strip().lstrip("@").lower()
+        if name:
+            out.add(name)
+    return out
+
+
+def allowed_users(cfg: dict | None) -> set[str]:
+    return normalize_logins((cfg or {}).get("allowed_users") if cfg else DEFAULT_ALLOWED_USERS)
 
 
 def load_config(path: str | None) -> dict:
@@ -509,7 +581,21 @@ def is_bot_author(c: dict) -> bool:
     return str(user.get("type") or "").strip().lower() == "bot"
 
 
-def parse_comment(c: dict) -> dict:
+def trusted_author(c: dict, allowed: set[str] | None = None) -> bool:
+    """GitHub 이 준 author_association 이 OWNER/MEMBER/COLLABORATOR 이거나, config 의 허용 로그인이면 신뢰한다.
+
+    공개 저장소에서는 누구나 댓글을 쓸 수 있으므로, 댓글 본문에 손으로 적은 표식만으로는
+    회의 발언이 될 수 없다. 작성자를 확인하지 못한 댓글은 BOT(회의와 무관)으로 본다.
+    """
+    allowed = normalize_logins(DEFAULT_ALLOWED_USERS) if allowed is None else allowed
+    assoc = str(c.get("author_association") or "").strip().upper()
+    if assoc in TRUSTED_ASSOC:
+        return True
+    login = str((c.get("user") or {}).get("login") or "").strip().lstrip("@").lower()
+    return bool(login) and login in allowed
+
+
+def parse_comment(c: dict, allowed: set[str] | None = None) -> dict:
     body = c.get("body") or ""
     meta = {}
     match = MARKER_RE.search(body)
@@ -524,6 +610,10 @@ def parse_comment(c: dict) -> dict:
     else:
         # 표식이 없는 댓글: 봇 계정이면 BOT(회의와 무관), 사람이면 USER
         speaker = "BOT" if is_bot_author(c) else "USER"
+    # 작성자를 확인하지 못한 댓글(외부인·표식 위조)은 회의 발언이 아니다.
+    if speaker != "BOT" and not trusted_author(c, allowed):
+        speaker = "BOT"
+        meta = {}
     targets = meta.get("to") or []
     if isinstance(targets, str):
         targets = [targets]
@@ -546,11 +636,11 @@ def label_names(issue: dict) -> set:
     return {str(l.get("name", "")).lower() for l in (issue.get("labels") or [])}
 
 
-def meeting_comments(comments: list) -> list:
-    """회의에 참여하는 발언만 고른다 — 외부 봇 댓글(BOT)은 빼고 사용자·AI 발언만 남긴다."""
+def meeting_comments(comments: list, allowed: set[str] | None = None) -> list:
+    """회의에 참여하는 발언만 고른다 — 외부 봇 댓글·외부인 댓글(BOT)은 빼고 사용자·AI 발언만 남긴다."""
     parsed = []
     for c in comments or []:
-        item = parse_comment(c)
+        item = parse_comment(c, allowed)
         if item["speaker"] == "BOT":
             continue
         parsed.append(item)
@@ -563,7 +653,7 @@ def decide(issue: dict, comments: list, cfg: dict) -> dict | None:
     agents_cfg = cfg["agents"]
     enabled = [name for name, spec in agents_cfg.items() if spec.get("enabled", True)]
 
-    parsed = meeting_comments(comments)
+    parsed = meeting_comments(comments, allowed_users(cfg))
     if not parsed:
         return None
 
@@ -585,10 +675,13 @@ def decide(issue: dict, comments: list, cfg: dict) -> dict | None:
     after = [p for p in parsed[last_user + 1:] if p["speaker"] in ("CODEX", "GEMINI", "PICKLE", "MUSE")]
     ai_after = [p for p in after if p["speaker"] in enabled]
 
-    cap = user_msg["max"]
-    if len(ai_after) >= cap:
-        return None
-    if len(ai_after) >= cfg["max_total_turns"]:
+    # 턴 상한: 사용자가 적은 max · config max_total_turns · 하드 상한(8) 중 가장 작은 값
+    try:
+        cfg_cap = int(cfg.get("max_total_turns") or HARD_MAX_TURNS)
+    except (TypeError, ValueError):
+        cfg_cap = HARD_MAX_TURNS
+    cap = min(int(user_msg["max"]), cfg_cap, HARD_MAX_TURNS)
+    if cap <= 0 or len(ai_after) >= cap:
         return None
 
     targets = [t for t in (user_msg["targets"] or ["CODEX"]) if t in enabled]
@@ -685,6 +778,60 @@ def workdir(cfg: dict, agent: str) -> str:
     return path
 
 
+def agent_env(spec: dict | None = None) -> dict:
+    """자식 프로세스에 넘길 환경변수 — 허용 목록만 복사한다.
+
+    예전에는 dict(os.environ) 을 그대로 넘겨 워커가 들고 있던 GITHUB_TOKEN·BOT_TOKEN 이
+    CLI 자식 프로세스로 상속됐다(에이전트가 .env 를 읽지 않아도 토큰을 쓸 수 있었다).
+    """
+    allow = set(ENV_ALLOW)
+    extra = (spec or {}).get("env_allow")
+    if isinstance(extra, str):
+        extra = [extra]
+    for name in extra if isinstance(extra, (list, tuple, set)) else []:
+        name = str(name or "").strip()
+        if name:
+            allow.add(name)
+    env = {k: v for k, v in os.environ.items() if k.upper() in allow}
+    env.setdefault("PYTHONUTF8", "1")
+    env.setdefault("NO_COLOR", "1")
+    env.setdefault("TERM", "dumb")
+    return env
+
+
+def harden_agent_args(exe_name: str, argv: list) -> list:
+    """CLI 인자를 안전한 쪽으로 고정한다(설정 파일이 낡았어도 적용된다).
+
+    · codex : `--sandbox read-only` 를 반드시 넣고, 샌드박스를 끄는 위험한 플래그는 뺀다
+    · gemini: `--yolo` 를 뺀다(비대화형 -p 는 기본적으로 셸·편집 도구를 빼 준다)
+    """
+    name = os.path.basename(str(exe_name or "")).lower()
+    out = [str(a) for a in argv]
+    cleaned: list = []
+    skip_next = False
+    for arg in out:
+        if skip_next:
+            skip_next = False
+            continue
+        low = arg.strip().lower()
+        if low in CODEX_DANGEROUS_FLAGS:
+            continue
+        if low in ("-s", "--sandbox"):          # 기존 값은 버리고 아래에서 read-only 로 다시 넣는다
+            skip_next = True
+            continue
+        if low.startswith("--sandbox=") or low.startswith("--approval-mode=yolo"):
+            continue
+        cleaned.append(arg)
+    if "codex" not in name:
+        return cleaned
+    if any(a.strip().lower() == "--sandbox" for a in cleaned):
+        return cleaned
+    for idx, arg in enumerate(cleaned):
+        if arg.strip().lower() in ("exec", "e"):
+            return cleaned[:idx + 1] + list(CODEX_SANDBOX_ARGS) + cleaned[idx + 1:]
+    return list(CODEX_SANDBOX_ARGS) + cleaned
+
+
 def locate(name: str) -> str | None:
     return shutil.which(name)
 
@@ -760,10 +907,7 @@ def run_agent(agent: str, prompt: str, cfg: dict) -> str:
     attempts = [base_cmd[1:]] + [list(x) for x in (spec.get("fallbacks") or [])]
     timeout = int(spec.get("timeout") or 240)
     cwd = workdir(cfg, agent)
-    env = dict(os.environ)
-    env.setdefault("PYTHONUTF8", "1")
-    env.setdefault("NO_COLOR", "1")
-    env.setdefault("TERM", "dumb")
+    env = agent_env(spec)
     file_template = str(spec.get("file_prompt") or FILE_PROMPT_TEMPLATE)
     short_retry = int(spec.get("short_answer_chars", 60) or 0)
     prompt_file = _write_prompt_file(cwd, agent, prompt)
@@ -772,7 +916,7 @@ def run_agent(agent: str, prompt: str, cfg: dict) -> str:
     try:
         for idx, args in enumerate(attempts):
             argv, stdin_text = build_invocation(args, prompt, prompt_file, file_template)
-            cmd = [exe] + [str(a) for a in argv]
+            cmd = [exe] + harden_agent_args(exe_name, [str(a) for a in argv])
             kwargs = dict(
                 cwd=cwd,
                 env=env,
@@ -836,7 +980,7 @@ def run_agent(agent: str, prompt: str, cfg: dict) -> str:
 
 
 def post_reply(gh: GitHub, number: int, agent: str, turn: int, text: str, cfg: dict) -> str:
-    text = text[: cfg["comment_char_cap"]]
+    text = mask_secrets(text[: cfg["comment_char_cap"]])
     marker = json.dumps({"s": agent, "t": turn}, separators=(",", ":"))
     body = f"<!-- oc:{marker} -->\n**{agent}** · {turn}턴\n\n{text}\n\n<sub>🤖 office-worker · {now_kst():%m-%d %H:%M} KST</sub>"
     gh.post(f"/repos/{gh.repo}/issues/{number}/comments", {"body": body})
@@ -923,6 +1067,7 @@ def process_issue(gh: GitHub, issue: dict, cfg: dict, dry: bool, posted: dict) -
             "id": "issue-body-" + str(number),
             "body": issue.get("body"),
             "user": issue.get("user") or {},
+            "author_association": issue.get("author_association"),
             "created_at": issue.get("created_at") or "",
             "html_url": issue.get("html_url") or "",
         }] + list(comments)
@@ -970,7 +1115,7 @@ def process_issue(gh: GitHub, issue: dict, cfg: dict, dry: bool, posted: dict) -
         try:
             body = (
                 f"<!-- oc:{json.dumps({'s': plan['agent'], 't': plan['turn']}, separators=(',', ':'))} -->\n"
-                f"**{plan['agent']}** · 오류\n\n자동 응답 실패: `{str(exc)[:300]}`\n\n"
+                f"**{plan['agent']}** · 오류\n\n자동 응답 실패: `{mask_secrets(str(exc))[:300]}`\n\n"
                 f"<sub>🤖 office-worker · {now_kst():%m-%d %H:%M}</sub>"
             )
             gh.post(f"/repos/{gh.repo}/issues/{number}/comments", {"body": body})
@@ -983,7 +1128,7 @@ def process_issue(gh: GitHub, issue: dict, cfg: dict, dry: bool, posted: dict) -
     # 외부 봇 댓글은 회의 발언이 아니므로 이 판단에서도 빼고 본다.
     try:
         _, latest = gh.comments(number)
-        fresh = meeting_comments(latest)
+        fresh = meeting_comments(latest, allowed_users(cfg))
         if fresh and fresh[-1]["id"] != plan["last_comment_id"]:
             say("  · 그 사이 새 댓글이 있어 이번 턴은 건너뜁니다")
             posted[key] = time.time()

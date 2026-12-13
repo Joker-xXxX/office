@@ -27,8 +27,24 @@ PATTERNS = [
     ("휴대전화 번호", r"(?:\+82[-\s]?)?0?1[016789][-\s.]?\d{3,4}[-\s.]?\d{4}"),
     ("주민등록번호", r"\b\d{6}[-\s]?[1-4]\d{6}\b"),
     ("계좌·카드 번호", r"\b\d{3,6}-\d{3,6}-\d{3,7}\b|\b\d{4}[\s]\d{4}[\s]\d{4}[\s]\d{4}\b"),
+    ("계정번호(AWS 등 12자리)", r"\b\d{12}\b"),
     ("구체적 금액", r"₩\s?\d[\d,]*|\d{1,3}(?:,\d{3})+\s*원|\d{4,}\s*원"),
 ]
+
+# data/status.json 밖에 손으로 적어 둔 정적 페이지도 같이 검사한다(2026-12-14 보안점검 반영).
+#   예전에는 status.json 만 봐서, assets/agents-room/app.js 에 박힌 메일·AWS 계정번호·금액이
+#   공개 페이지로 나가도 --check 가 통과했다.
+PAGE_GLOBS = (
+    "*.html",
+    "assets/**/*.js",
+    "assets/**/*.html",
+    "chat/**/*.html",
+    "chat/**/*.js",
+    "storytoob/**/*.html",
+    "storytoob/**/*.js",
+    "storytoob/**/*.css",
+)
+SKIP_DIRS = {".git", "node_modules", "vendor", "__pycache__"}
 
 
 def walk_strings(node, path="root"):
@@ -50,6 +66,36 @@ def scan(data):
             for m in re.finditer(pattern, text):
                 hits.append((name, path, m.group(0), text))
     return hits
+
+
+def page_files() -> list[Path]:
+    """공개 페이지로 나가는 정적 파일 목록(중복 제거)."""
+    found: dict[str, Path] = {}
+    for pattern in PAGE_GLOBS:
+        for path in ROOT.glob(pattern):
+            if not path.is_file():
+                continue
+            parts = set(path.relative_to(ROOT).parts[:-1])
+            if parts & SKIP_DIRS:
+                continue
+            found[str(path.relative_to(ROOT))] = path
+    return [found[key] for key in sorted(found)]
+
+
+def scan_pages() -> tuple[int, list[tuple[str, str, int, str]]]:
+    """정적 페이지 파일을 줄 단위로 검사한다. (검사한 파일 수, 발견 목록)"""
+    files = page_files()
+    hits: list[tuple[str, str, int, str]] = []
+    for path in files:
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        for lineno, line in enumerate(text.splitlines(), 1):
+            for name, pattern in PATTERNS:
+                for m in re.finditer(pattern, line):
+                    hits.append((name, str(path.relative_to(ROOT)), lineno, m.group(0)))
+    return len(files), hits
 
 
 def main():
@@ -76,14 +122,17 @@ def main():
         print(f"배지 변경 → {pid}: {text} ({tone})")
 
     hits = scan(data)
-    if hits:
+    n_files, page_hits = scan_pages()
+    if hits or page_hits:
         print("민감정보 의심 항목이 있어요. 공개 페이지에는 넣지 마세요:")
         for name, path, value, _ in hits:
             print(f"  - {name} · {path} · {value}")
+        for name, path, lineno, value in page_hits:
+            print(f"  - {name} · {path}:{lineno} · {value}")
         sys.exit(1)
 
     if args.check:
-        print("민감정보 없음 ✓")
+        print(f"민감정보 없음 ✓ (status.json + 페이지 파일 {n_files}개)")
         return
 
     SRC.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -101,7 +150,7 @@ def main():
     n_parts = len(data["parts"])
     n_week = len(data["week"]["items"])
     print(f"빌드 완료 → {OUT.relative_to(ROOT)} (파트 {n_parts} · 주간 항목 {n_week} · 스냅샷 {data['snapshot']} · v={ver})")
-    print("민감정보 없음 ✓  ·  커밋 후 푸시하면 페이지에 반영돼요.")
+    print(f"민감정보 없음 ✓ (페이지 파일 {n_files}개 검사)  ·  커밋 후 푸시하면 페이지에 반영돼요.")
 
 
 if __name__ == "__main__":

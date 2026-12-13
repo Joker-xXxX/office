@@ -211,18 +211,18 @@
       {
         id: 'r-living', title: '생활비·전기세·월세 정산', tone: 't-amber',
         status: '승인 대기', stage: 4, agent: 'pickle',
-        desc: '생활비 정산 시트에 2026-12 전기세 {전기세}(1인 {전기세1인})를 미결제로 올렸습니다. 10/29 78,680원 중복 여부 확인 대기.',
+        desc: '생활비 정산 시트에 2026-12 전기세 {전기세}(1인 {전기세1인})를 미결제로 올렸습니다. 10/29 생활비 중복 여부 확인 대기.',
         approve: '확인 후 진행', deliver: '구글 시트 · 채팅',
-        notes: '12월 합계 {월세합계} 중 관리비·전기세가 미결제입니다. 10/29 다이소·이마트 78,680원이 다이소 49,000 + 이마트 38,500과 겹치는지 확인이 필요합니다.',
+        notes: '12월 합계 {월세합계} 중 관리비·전기세가 미결제입니다. 10/29 다이소·이마트 결제가 서로 겹치는지 확인이 필요합니다.',
         messages: [
-          { id: 'm1', from: 'user', to: 'pickle', text: '전기세 37170이야. 아직 미결제야.', t: '오후 2:28' },
+          { id: 'm1', from: 'user', to: 'pickle', text: '전기세 금액은 시트에 올렸어. 아직 미결제야.', t: '오후 2:28' },
           { id: 'm2', from: 'user', to: 'pickle', text: '작업내역이라던지 생활비, 전기세 월세 이런 거 다 시트에도 올려야 해.', t: '오후 2:43' },
           { id: 'm3', from: 'pickle', to: 'admin', text: '월세·관리비 탭 2026-12 전기세 칸에 {전기세} · 1인 {전기세1인} · 미확인으로 넣었습니다. 생활비 현황판도 새로고침했습니다.', t: '오늘' }
         ],
         activity: [
-          { t: '오후 2:28', text: '관리자가 12월 전기세 37,170원을 알려 줬습니다.', kind: 'acc' },
+          { t: '오후 2:28', text: '관리자가 12월 전기세 금액을 알려 줬습니다.', kind: 'acc' },
           { t: '오늘', text: '월세·관리비 탭 2026-12 전기세 칸 반영 (미확인)', kind: '' },
-          { t: '오늘', text: '10/29 78,680원 중복 확인 대기', kind: '' }
+          { t: '오늘', text: '10/29 생활비 중복 확인 대기', kind: '' }
         ],
         deliverables: [
           { id: 'd1', name: '생활비 정산 시트 · 2026-12 전기세 {전기세} 반영', meta: '크몽·정산 워커 · 오늘', badge: '반영 완료' },
@@ -264,25 +264,25 @@
       {
         id: 'r-aws', title: 'AWS·보안·계정 점검', tone: 't-blue',
         status: '완료', stage: 4, agent: 'pickle',
-        desc: 'AWS 계정 192274357347 요금 27,451원 납부 완료. PAYCO 유출 조회와 gslee0103@gmail.com 휴면 연장도 확인했습니다.',
+        desc: 'AWS 계정 요금 납부 완료. PAYCO 유출 조회와 개인 메일 휴면 연장도 확인했습니다.',
         approve: '확인 후 진행', deliver: '채팅',
         notes: '세 건 모두 처리했습니다. 다음 요금일 전날 확인 일정만 남겨 두면 됩니다.',
         messages: [
-          { id: 'm1', from: 'dots', to: 'admin', text: 'AWS 27,451원 납부, PAYCO 유출 조회, gslee0103@gmail.com 휴면 연장까지 끝났습니다.', t: '오늘' }
+          { id: 'm1', from: 'dots', to: 'admin', text: 'AWS 요금 납부, PAYCO 유출 조회, 개인 메일 휴면 연장까지 끝났습니다.', t: '오늘' }
         ],
         activity: [
-          { t: '오늘', text: 'AWS 요금 27,451원 납부', kind: 'acc' },
-          { t: '오늘', text: 'PAYCO 유출 조회 · gslee0103@gmail.com 휴면 연장 확인', kind: 'acc' }
+          { t: '오늘', text: 'AWS 요금 납부', kind: 'acc' },
+          { t: '오늘', text: 'PAYCO 유출 조회 · 개인 메일 휴면 연장 확인', kind: 'acc' }
         ],
         deliverables: [
-          { id: 'd1', name: 'AWS 192274357347 · 27,451원 납부 확인', meta: '줴줴이야 · 오늘', badge: '완료' },
-          { id: 'd2', name: 'PAYCO 유출 조회 · gslee0103@gmail.com 휴면 연장', meta: '줴줴이야 · 오늘', badge: '완료' }
+          { id: 'd1', name: 'AWS 요금 납부 확인', meta: '줴줴이야 · 오늘', badge: '완료' },
+          { id: 'd2', name: 'PAYCO 유출 조회 · 개인 메일 휴면 연장', meta: '줴줴이야 · 오늘', badge: '완료' }
         ]
       }
     ],
     cards: [
       { id: 'c-jeongi', title: '12월 전기세 {전기세} 결제자 지정', desc: '1인 {전기세1인}. 결제자가 정해지면 월세·관리비 탭 상태를 정산 완료로 바꿉니다.', priority: 'high', col: 'review', roomId: 'r-living', tag: '생활비 정산', due: '', agent: 'pickle', status: 'approve', external: true },
-      { id: 'c-dup', title: '10/29 78,680원 중복 확인', desc: '다이소·이마트 78,680원이 다이소 49,000 + 이마트 38,500과 겹치는지 확인이 필요합니다.', priority: 'mid', col: 'todo', roomId: 'r-living', tag: '생활비 정산', due: '', agent: 'pickle', status: 'wait', external: true },
+      { id: 'c-dup', title: '10/29 생활비 중복 확인', desc: '다이소·이마트 결제가 서로 겹치는지 확인이 필요합니다.', priority: 'mid', col: 'todo', roomId: 'r-living', tag: '생활비 정산', due: '', agent: 'pickle', status: 'wait', external: true },
       { id: 'c-herin', title: '해린봇 집 PC 반영 · 실방 확인', desc: '69a7327을 집 PC에 .업데이트하고 run_forever.bat 재실행. .화제던지기와 광고 #33/#31/#26 확인.', priority: 'urgent', col: 'doing', roomId: 'r-herin', tag: '해린봇', due: '', agent: 'muse', status: 'work', external: true },
       { id: 'c-herin2', title: '해린봇 69a7327 CI 통과', desc: '2,867개 테스트 통과 (run 49070364460, 4m22s). 집 PC 반영 전 단계.', priority: 'mid', col: 'done', roomId: 'r-herin', tag: '해린봇', due: '', agent: 'muse', status: 'done', external: true },
       { id: 'c-nam', title: '남건욱 님 연락처 문의 응대', desc: '지원자 시트 대구 {대구} 중 한 분. 문의에 답하고 면접 일정을 잡습니다.', priority: 'high', col: 'doing', roomId: 'r-jetti', tag: '제티 구인', due: '', agent: 'pickle', status: 'work', external: true },
@@ -293,12 +293,12 @@
       { id: 'c-story', title: 'Storytoob 미매칭 523건 처리', desc: '딩톡 점검 목록과 대조되지 않은 523건. 현장에서 매장명·주소를 확인합니다.', priority: 'high', col: 'doing', roomId: 'r-story', tag: 'Storytoob', due: '', agent: 'pickle', status: 'work', external: true },
       { id: 'c-story2', title: 'Storytoob 매장 지도 601곳 배포', desc: '내 위치·반경·하단 리스트가 있는 현장용 지도 웹앱.', priority: 'mid', col: 'done', roomId: 'r-story', tag: 'Storytoob', due: '', agent: 'pickle', status: 'done', external: true },
       { id: 'c-work', title: '작업 내역 시트 최신화', desc: '누적 {작업건수} · {작업비}. 새 작업이 있으면 작업 내역 탭에 추가합니다.', priority: 'mid', col: 'todo', roomId: 'r-living', tag: '작업비 정산', due: '', agent: 'pickle', status: 'wait', external: true },
-      { id: 'c-aws', title: 'AWS 192274357347 요금 27,451원 납부', desc: '납부 완료. 연체 없이 정리했습니다.', priority: 'high', col: 'done', roomId: 'r-aws', tag: 'AWS·보안', due: '', agent: 'pickle', status: 'done', external: true },
-      { id: 'c-aws2', title: 'PAYCO 유출 조회 · 휴면 연장', desc: 'PAYCO 유출 조회와 gslee0103@gmail.com 휴면 연장 확인.', priority: 'low', col: 'done', roomId: 'r-aws', tag: 'AWS·보안', due: '', agent: 'pickle', status: 'done', external: true }
+      { id: 'c-aws', title: 'AWS 요금 납부', desc: '납부 완료. 연체 없이 정리했습니다.', priority: 'high', col: 'done', roomId: 'r-aws', tag: 'AWS·보안', due: '', agent: 'pickle', status: 'done', external: true },
+      { id: 'c-aws2', title: 'PAYCO 유출 조회 · 휴면 연장', desc: 'PAYCO 유출 조회와 개인 메일 휴면 연장 확인.', priority: 'low', col: 'done', roomId: 'r-aws', tag: 'AWS·보안', due: '', agent: 'pickle', status: 'done', external: true }
     ],
     approvals: [
       { id: 'ap1', cardId: 'c-jeongi', roomId: 'r-living', title: '12월 전기세 {전기세} 결제자 지정', by: 'pickle', desc: '1인 {전기세1인}. 결제자를 정하면 월세·관리비 탭 상태를 정산 완료로 바꿉니다.', t: '오늘', done: false },
-      { id: 'ap2', cardId: 'c-dup', roomId: 'r-living', title: '10/29 78,680원 중복 여부', by: 'pickle', desc: '다이소·이마트 78,680원과 다이소 49,000 + 이마트 38,500이 겹칩니다. 중복이면 한 줄을 지웁니다.', t: '오늘', done: false },
+      { id: 'ap2', cardId: 'c-dup', roomId: 'r-living', title: '10/29 생활비 중복 여부', by: 'pickle', desc: '다이소·이마트 결제가 서로 겹칩니다. 중복이면 한 줄을 지웁니다.', t: '오늘', done: false },
       { id: 'ap3', cardId: 'c-kmong', roomId: 'r-kmong', title: '크몽 #874457 제출 가격', by: 'pickle', desc: '소액 미끼 의뢰입니다. 제출 가격을 고르면 지원을 보냅니다.', t: '오늘', done: false },
       { id: 'ap4', cardId: 'c-herin', roomId: 'r-herin', title: '해린봇 실방 확인 결과', by: 'muse', desc: '집 PC .업데이트 뒤 .화제던지기와 광고 #33/#31/#26이 정상인지 알려 주세요.', t: '오늘', done: false }
     ],
@@ -317,12 +317,12 @@
     floors: [
       {
         id: 7, code: '7F', name: '대표실 · 비서실', en: 'EXECUTIVE & SECRETARY', badge: '결제 2건', tone: 'pay',
-        desc: '결제·승인 안건을 모읍니다. 12월 전기세는 미결제({전기세}), AWS 27,451원은 납부 완료.',
-        done: [{ t: 'AWS 27,451원 납부 확인', m: '오늘' }, { t: 'gslee0103@gmail.com 휴면 연장', m: '오늘' }],
-        live: [{ t: '12월 전기세 {전기세} 결제자 지정', m: '미결제' }, { t: '10/29 78,680원 중복 확인', m: '대기' }],
+        desc: '결제·승인 안건을 모읍니다. 12월 전기세는 미결제({전기세}), AWS 요금은 납부 완료.',
+        done: [{ t: 'AWS 요금 납부 확인', m: '오늘' }, { t: '개인 메일 휴면 연장', m: '오늘' }],
+        live: [{ t: '12월 전기세 {전기세} 결제자 지정', m: '미결제' }, { t: '10/29 생활비 중복 확인', m: '대기' }],
         agenda: [
           { id: 'a71', title: '12월 전기세 {전기세} 결제자 지정', tag: '결제', tone: 'pay', due: '미결제', done: false },
-          { id: 'a72', title: '10/29 78,680원 중복 확인', tag: '결제', tone: 'pay', due: '대기', done: false },
+          { id: 'a72', title: '10/29 생활비 중복 확인', tag: '결제', tone: 'pay', due: '대기', done: false },
           { id: 'a73', title: 'AWS 다음 요금 확인 일정', tag: '결제', tone: 'pay', due: '요금일 전날', done: false }
         ]
       },
@@ -375,7 +375,7 @@
         live: [{ t: '10월·11월 정산', m: '완료' }, { t: '12월 관리비·전기세', m: '미결제' }],
         agenda: [
           { id: 'a21', title: '12월 전기세 결제자 지정', tag: '정산', tone: 'pay', due: '대기', done: false },
-          { id: 'a22', title: '10/29 78,680원 중복 확인', tag: '정산', tone: 'pay', due: '대기', done: false },
+          { id: 'a22', title: '10/29 생활비 중복 확인', tag: '정산', tone: 'pay', due: '대기', done: false },
           { id: 'a23', title: '1월 관리비·가스비 입력', tag: '정산', tone: 'pay', due: '1월', done: false }
         ]
       },
@@ -394,12 +394,12 @@
 
   /* ---------------- 실제 시트 값 (실시간 백엔드가 덮어쓴다) ---------------- */
   var LIVE = {
-    '전기세': '37,170원', '전기세1인': '12,390원', '전기세상태': '미결제',
-    '관리비': '60,000원', '관리비1인': '20,000원', '인터넷': '27,000원',
-    '월세합계': '124,170원', '월세1인합계': '41,390원',
-    '생활비총': '2,485,050원', '생활비1인': '828,350원',
+    '전기세': '—', '전기세1인': '—', '전기세상태': '미결제',
+    '관리비': '—', '관리비1인': '—', '인터넷': '—',
+    '월세합계': '—', '월세1인합계': '—',
+    '생활비총': '—', '생활비1인': '—',
     '지원자': '9명', '대구': '5명', '부산': '4명',
-    '작업건수': '6,277건', '작업비': '10,121,300원', '결제테스트': '198건', '작업최근': '12/12'
+    '작업건수': '6,277건', '작업비': '—', '결제테스트': '198건', '작업최근': '12/12'
   };
   var SRC = { mode: 'static', at: '', raw: null };
   var SNAP_AT = '12-13';
@@ -586,7 +586,7 @@
       '<div class="m-body">' +
       '<div class="m-note" style="color:#b9bacb">' + esc(srcText()) + '</div>' +
       '<div class="meta">' + rows + '</div>' +
-      '<div class="m-note">시트: 생활비 정산 및 작업비 · 당근 지원자 관리명단 (xeoxeom1212@gmail.com)</div>' +
+      '<div class="m-note">시트: 생활비 정산 및 작업비 · 당근 지원자 관리명단 (연결 계정)</div>' +
       (d.as_of ? '<div class="m-note">시트를 읽은 시각 ' + esc(String(d.as_of).slice(0, 16).replace('T', ' ')) + '</div>' : '') +
       '<div class="m-note">피클 앱에서 열면 열 때마다 시트를 다시 읽습니다. GitHub Pages처럼 백엔드가 없는 곳에서는 마지막 배포 시점 값(정적 스냅샷)으로 보입니다.</div>' +
       '<div class="m-note">작업방 메모·카드 이동은 이 앱에 저장되는 기록입니다. 에이전트가 자동으로 답하지 않고, 실제 처리는 줴줴이야 채팅에서 이어집니다.</div>' +
