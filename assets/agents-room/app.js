@@ -376,6 +376,18 @@
     r.activity = r.activity || [];
     r.activity.push({ t: tNow(), text: text, kind: kind || '' });
   }
+  function syncCards(r) {
+    S.cards.forEach(function (c) {
+      if (c.roomId !== r.id) return;
+      if (r.status === '완료') { c.col = 'done'; c.status = 'done'; }
+      else if (r.status === '중단') { c.status = ''; }
+      else if (r.status === '승인 대기') { c.col = 'review'; c.status = 'approve'; }
+      else {
+        if (c.col === 'todo' || c.col === 'done') c.col = 'doing';
+        c.status = r.status === '응답 대기' ? 'wait' : 'work';
+      }
+    });
+  }
 
   function toast(msg) {
     var el = $('#toast');
@@ -584,7 +596,7 @@
   function cardHTML(c) {
     var p = PRI[c.priority] || PRI.mid;
     var statusMap = { wait: '응답 대기', approve: '승인 대기', done: '완료', work: '작업 중' };
-    var h = '<div class="kcard" draggable="true" data-card="' + c.id + '" tabindex="0">';
+    var h = '<div class="kcard" draggable="true" data-card="' + c.id + '" tabindex="0" role="button" aria-label="카드: ' + esc(c.title) + '">';
     h += '<div class="kcard-top"><span class="pri ' + p.cls + '">' + p.label + '</span>' +
       '<span class="grip">' + ic('grip', 14) + '</span>' +
       '<button class="kmore" data-act="card-menu" data-id="' + c.id + '" aria-label="카드 메뉴">' + ic('more', 15) + '</button></div>';
@@ -641,7 +653,7 @@
         '<span class="col-ic">' + portIcon(p.key) + '</span><span class="cn">' + p.name + '</span>' +
         '<span class="cc">' + items.length + '</span>' +
         '<button class="cadd" data-act="col-add" data-col="' + p.key + '" aria-label="' + p.name + '에 카드 추가">' + ic('plus', 14) + '</button></div>' +
-        '<div class="col-body" data-col="' + p.key + '">' +
+        '<div class="col-body" data-col="' + p.key + '" role="list" aria-label="' + p.name + ' 카드 목록">' +
         (items.length ? items.map(cardHTML).join('') : '<div class="col-empty">카드가 없습니다</div>') +
         '</div></section>';
     });
@@ -929,7 +941,7 @@
     if (to !== 'all') { r.agent = to; r.status = '응답 대기'; r.notes = '요청을 전달했습니다. ' + AGENTS[to].name + '가 확인하면 파일이나 MCP로 답합니다.'; }
     else { r.status = '진행 중'; r.notes = '네 에이전트가 함께 확인 중입니다. 결과는 결과물 탭에 모입니다.'; }
     // 연결 카드 상태 동기화
-    S.cards.forEach(function (c) { if (c.roomId === r.id) c.status = 'wait'; });
+    syncCards(r);
     render();
     // 에이전트 응답 시뮬레이션
     var roomId = r.id, target = to;
@@ -1124,6 +1136,7 @@
       S.cards.forEach(function (c) { if (c.roomId === r.id) { c.col = 'done'; c.status = 'done'; } });
     }
     S.inbox.forEach(function (i) { if (i.roomId === r.id) i.done = true; });
+    syncCards(r);
     closeModal(); render(); toast('답변을 등록했어요 · ' + r.stage + '/4 단계');
   }
 
@@ -1252,7 +1265,7 @@
         rr.status = '중단';
         rr.notes = '작업이 중단되었습니다. 대화와 결과물은 그대로 남아 있어요.';
         addActivity(rr, '작업을 중단했습니다.', 'acc');
-        S.cards.forEach(function (c) { if (c.roomId === rr.id) c.status = ''; });
+        syncCards(rr);
         closeModal(); render(); toast('작업을 중단했어요'); return true;
       }
       case 'answer': answerModal(); return true;
@@ -1355,6 +1368,7 @@
             rl.deliverables = rl.deliverables || [];
             rl.deliverables.push({ id: uid('d'), name: rl.title + ' 결과물', meta: 'Pickle · ' + tNow(), badge: '완료' });
             addActivity(rl, '관리자가 승인해 작업방을 완료했습니다.', 'acc');
+            syncCards(rl);
           }
         }
         render(); toast('승인했어요'); return true;
