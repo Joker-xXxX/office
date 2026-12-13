@@ -7,7 +7,7 @@
   window.__errs = window.__errs || [];
   window.addEventListener('error', function (e) { window.__errs.push(String(e.message)); });
 
-  var KEY = 'agentsroom.v1';
+  var KEY = 'agentsroom.v2';
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
@@ -115,18 +115,20 @@
   }
 
   /* ---------------- data ---------------- */
+  /* ---------------- agents (실제 담당) ---------------- */
   var AGENTS = {
-    dots: { key: 'dots', name: 'Dots', role: '기획', color: '#6b9cff', bio: '요청을 작업 단위로 쪼개 계획과 초안을 만듭니다. 결과물은 파일로 넘깁니다.' },
-    muse: { key: 'muse', name: 'Muse', role: '리서치', color: '#d9c7a4', bio: '사례와 자료를 찾아 근거를 붙입니다. 출처와 함께 요약을 올립니다.' },
-    grok: { key: 'grok', name: 'Grok Bot', role: '검토', color: '#9c7dff', bio: '초안의 빈틈과 위험한 표현을 짚고 수정안을 제안합니다.' },
-    pickle: { key: 'pickle', name: 'Pickle', role: '최종 정리', color: '#43c46a', bio: '네 단계 결과를 하나로 정리해 전달 가능한 형태로 마무리합니다.' }
+    dots: { key: 'dots', name: '줴줴이야', role: '총괄·조율', color: '#6b9cff', bio: '요청을 받아 작업방과 칸반 카드로 쪼개고, 어느 담당과 어느 시트로 보낼지 정합니다. 결과를 모아 보고합니다.' },
+    muse: { key: 'muse', name: '해린봇', role: '텔레그램 소통방', color: '#d9c7a4', bio: '텔레그램 소통방 봇입니다. 집 PC에서 run_forever.bat으로 상시 구동하고 광고·미디어·말투·방 관리를 맡습니다. 커밋·CI와 실방 확인을 나눠 보고합니다.' },
+    grok: { key: 'grok', name: '쿠마몬봇', role: '오라클·카르페디엠', color: '#9c7dff', bio: '@kumamon_1bot. 오라클 도쿄 무료 서버에서 도는 카르페디엠 봇입니다. 접속·재기동과 서버 상태를 확인합니다.' },
+    pickle: { key: 'pickle', name: '크몽·정산 워커', role: '감시·시트·구인', color: '#43c46a', bio: '크몽·숨고 의뢰를 1시간 주기로 감시하고, 생활비·작업비 시트와 제티 지원자 명단을 채웁니다. 숫자는 시트에서 그대로 읽습니다.' }
   };
   var STAGES = [
-    { key: 'dots', name: '기획', icon: 'chat' },
-    { key: 'muse', name: '리서치', icon: 'search' },
-    { key: 'grok', name: '검토', icon: 'checkc' },
-    { key: 'pickle', name: '최종 정리', icon: 'sparkle' }
+    { key: 'dots', name: '총괄·조율', icon: 'chat' },
+    { key: 'muse', name: '소통방·광고', icon: 'hash' },
+    { key: 'grok', name: '서버·봇', icon: 'bot' },
+    { key: 'pickle', name: '감시·정산', icon: 'sliders' }
   ];
+
   var PORTS = [
     { key: 'todo', name: '할일' }, { key: 'doing', name: '진행 중' },
     { key: 'review', name: '검토' }, { key: 'done', name: '완료' }
@@ -154,11 +156,11 @@
 
   var SEED = {
     view: 'room',
-    roomId: 'r-partner',
+    roomId: 'r-herin',
     roomTab: 'talk',
     roomFilter: 'all',
     navOpen: false,
-    mentionTo: 'dots',
+    mentionTo: 'muse',
     kanbanExternal: false,
     kanbanQuery: '',
     hideDone: true,
@@ -166,178 +168,322 @@
     floor: 7,
     rooms: [
       {
-        id: 'r-partner', title: '파트너 안내문 초안', tone: 't-blue',
-        status: '응답 대기', stage: 1, agent: 'dots',
-        desc: '다음 주 파트너 행사 운영 일정을 안내하는 글을 준비합니다.',
-        approve: '단계마다 승인', deliver: '파일 · MCP',
-        notes: '수신함에 요청을 준비했습니다. 담당 에이전트가 파일이나 MCP로 답하면 자동으로 반영합니다.',
+        id: 'r-herin', title: '해린봇 안정화 · 이탈 알림 제거', tone: 't-blue',
+        status: '진행 중', stage: 2, agent: 'muse',
+        desc: '자동 종료 재발 방지·기동 직후 과부하 방어·이탈 알림 제거를 커밋 69a7327로 올렸습니다. CI 2,867개 테스트 통과.',
+        approve: '실방 확인 후 완료', deliver: '커밋 · CI · 실방 확인',
+        notes: '69a7327 CI 통과. 집 PC에서 .업데이트 후 run_forever.bat을 다시 켜고, .화제던지기와 광고 #33/#31/#26을 실방에서 확인해야 끝납니다.',
         messages: [
-          { id: 'm1', from: 'user', to: 'dots', text: '다음 주 파트너 행사의 운영 일정을 안내하는 글을 준비해 주세요.', t: '오전 11:35' }
+          { id: 'm1', from: 'user', to: 'muse', text: '해린봇이 자동으로 꺼지는 상황이 나오고 있어. 안정화 작업 좀 해야 할 것 같아.', t: '오전 4:47' },
+          { id: 'm2', from: 'user', to: 'muse', text: '이탈알림은 없애줘. 오늘부터 꺼지면 안 돼 절대.', t: '오전 4:48' },
+          { id: 'm3', from: 'muse', to: 'admin', text: '자동 종료 재발 방지와 기동 직후 과부하 방어, 이탈 알림 제거를 69a7327로 올렸습니다. CI 2,867개 통과했고 집 PC 반영이 남았습니다.', t: '오늘' }
         ],
         activity: [
-          { t: '오전 11:35', text: '관리자가 Dots에게 요청을 보냈습니다.', kind: 'acc' },
-          { t: '오전 11:35', text: '수신함에 요청문을 준비했습니다.', kind: '' }
-        ],
-        deliverables: []
-      },
-      {
-        id: 'r-login', title: '첫 로그인 문의 분류', tone: 't-amber',
-        status: '승인 대기', stage: 3, agent: 'grok',
-        desc: '이번 주 접수된 신규 회원 로그인 문의를 유형별로 묶습니다.',
-        approve: '단계마다 승인', deliver: '파일 · MCP',
-        notes: 'Grok Bot이 분류 기준을 검토했습니다. 승인하면 Pickle이 릴리스 점검표로 정리합니다.',
-        messages: [
-          { id: 'm2', from: 'user', to: 'dots', text: '이번 주에 접수한 신규 회원 로그인 문의를 유형별로 묶어 주세요.', t: '오전 9:12' },
-          { id: 'm3', from: 'dots', to: 'grok', text: '문의를 다섯 유형으로 나눈 초안을 올렸습니다. 기준이 겹치는지 봐주세요.', t: '오전 9:48' },
-          { id: 'm4', from: 'grok', to: 'admin', text: '분류 기준 두 개가 겹칩니다. 승인 전에 정리안을 카드에 올렸어요.', t: '오전 10:05' }
-        ],
-        activity: [
-          { t: '오전 9:12', text: '관리자가 Dots에게 요청을 보냈습니다.', kind: 'acc' },
-          { t: '오전 9:48', text: 'Dots가 초안을 Grok Bot에게 넘겼습니다.', kind: '' },
-          { t: '오전 10:05', text: 'Grok Bot이 승인을 요청합니다.', kind: 'acc' }
-        ],
-        deliverables: []
-      },
-      {
-        id: 'r-inbox', title: '수신함 통합 실험', tone: 't-teal',
-        status: '완료', stage: 4, agent: 'pickle',
-        desc: '네 단계 결과를 모아 릴리스 점검표로 정리했습니다.',
-        approve: '단계마다 승인', deliver: '파일 · MCP',
-        notes: 'Pickle이 릴리스 점검표를 정리해 결과물 탭에 올렸습니다. 작업방은 완료 상태입니다.',
-        messages: [
-          { id: 'm5', from: 'user', to: 'pickle', text: '네 단계의 결과를 모아 릴리스 점검표로 정리해 주세요.', t: '어제 오후 4:20' },
-          { id: 'm6', from: 'pickle', to: 'admin', text: '점검표 12개 항목을 정리했습니다. 결과물 탭에서 확인해 주세요.', t: '어제 오후 5:02' }
-        ],
-        activity: [
-          { t: '어제 오후 4:20', text: '관리자가 Pickle에게 요청을 보냈습니다.', kind: 'acc' },
-          { t: '어제 오후 4:33', text: 'Dots·Muse·Grok Bot 결과를 하나로 모았습니다.', kind: '' },
-          { t: '어제 오후 5:02', text: 'Pickle이 결과물을 등록했습니다.', kind: 'acc' }
+          { t: '오전 4:47', text: '관리자가 해린봇에게 안정화 요청을 남겼습니다.', kind: 'acc' },
+          { t: '오늘', text: '69a7327 커밋 · CI success (2,867 tests)', kind: '' },
+          { t: '오늘', text: '집 PC run_forever.bat 재실행과 실방 확인 대기', kind: '' }
         ],
         deliverables: [
-          { id: 'd1', name: '릴리스 점검표 v2 (12항목)', meta: 'Pickle · 어제 오후 5:02', badge: '완료' },
-          { id: 'd2', name: '수신함 응답 초안 모음', meta: 'Dots · 어제 오후 4:41', badge: '완료' }
+          { id: 'd1', name: '69a7327 · 자동 종료 재발 방지 + 이탈 알림 제거', meta: '해린봇 · GitHub Actions run 49070364460', badge: 'CI 통과' },
+          { id: 'd2', name: '실방 확인 목록 · .화제던지기 / 광고 #33·#31·#26', meta: '해린봇 · 집 PC 반영 뒤', badge: '대기' }
         ]
       },
       {
-        id: 'r-onboard', title: '신규 고객 온보딩 개선안', tone: 't-violet',
-        status: '진행 중', stage: 2, agent: 'muse',
-        desc: '첫 주 이탈 지점을 찾아 온보딩 흐름을 개선합니다.',
-        approve: '단계마다 승인', deliver: '파일 · MCP',
-        notes: 'Muse가 첫 주 이탈 데이터를 정리하고 있습니다. 결과가 오면 검토 단계로 넘어갑니다.',
+        id: 'r-jetti', title: '제티 당근 구인 · 지원자 관리', tone: 't-teal',
+        status: '진행 중', stage: 4, agent: 'pickle',
+        desc: '사업자등록 제티(658-77-00591)로 대구·부산 알바를 구인합니다. 지원자 명단은 총 {지원자} · 대구 {대구} · 부산 {부산}.',
+        approve: '확인 후 진행', deliver: '구글 시트 · 채팅',
+        notes: '남건욱 님 연락처 문의 응대와 알바천국 기업가입 확인이 남았습니다. 지원자 시트는 {지원자}(대구 {대구} · 부산 {부산})입니다.',
         messages: [
-          { id: 'm7', from: 'user', to: 'muse', text: '첫 주에 이탈하는 지점과 이유를 정리해 주세요.', t: '오전 8:40' },
-          { id: 'm8', from: 'muse', to: 'admin', text: '가입 후 3일 차 이탈이 가장 큽니다. 화면별 체류 데이터를 모으는 중이에요.', t: '오전 9:26' }
+          { id: 'm1', from: 'user', to: 'pickle', text: '송호련 님과 남건욱 님을 모두 당근 지원자 관리명단 시트에 추가해 주세요.', t: '오전 4:58' },
+          { id: 'm2', from: 'user', to: 'pickle', text: '임철용 님을 당근 지원자 관리명단 시트에 추가해 주세요.', t: '오전 5:10' },
+          { id: 'm3', from: 'pickle', to: 'admin', text: '세 분을 시트에 추가했습니다. 명단은 총 {지원자}(대구 {대구} · 부산 {부산})이 됐습니다.', t: '오늘' }
         ],
         activity: [
-          { t: '오전 8:40', text: '관리자가 Muse에게 요청을 보냈습니다.', kind: 'acc' },
-          { t: '오전 9:26', text: 'Muse가 데이터를 수집 중입니다.', kind: '' }
+          { t: '오전 4:52', text: '구글 폼 지원자 확인', kind: '' },
+          { t: '오전 4:58', text: '송호련·남건욱 님을 시트에 추가', kind: 'acc' },
+          { t: '오전 5:10', text: '임철용 님을 시트에 추가 · 명단 9명', kind: 'acc' }
+        ],
+        deliverables: [
+          { id: 'd1', name: '당근 지원자 관리명단 · 총 9명 (대구 5 · 부산 4)', meta: '크몽·정산 워커 · 오늘', badge: '반영 완료' }
+        ]
+      },
+      {
+        id: 'r-living', title: '생활비·전기세·월세 정산', tone: 't-amber',
+        status: '승인 대기', stage: 4, agent: 'pickle',
+        desc: '생활비 정산 시트에 2026-12 전기세 {전기세}(1인 {전기세1인})를 미결제로 올렸습니다. 10/29 78,680원 중복 여부 확인 대기.',
+        approve: '확인 후 진행', deliver: '구글 시트 · 채팅',
+        notes: '12월 합계 {월세합계} 중 관리비·전기세가 미결제입니다. 10/29 다이소·이마트 78,680원이 다이소 49,000 + 이마트 38,500과 겹치는지 확인이 필요합니다.',
+        messages: [
+          { id: 'm1', from: 'user', to: 'pickle', text: '전기세 37170이야. 아직 미결제야.', t: '오후 2:28' },
+          { id: 'm2', from: 'user', to: 'pickle', text: '작업내역이라던지 생활비, 전기세 월세 이런 거 다 시트에도 올려야 해.', t: '오후 2:43' },
+          { id: 'm3', from: 'pickle', to: 'admin', text: '월세·관리비 탭 2026-12 전기세 칸에 {전기세} · 1인 {전기세1인} · 미확인으로 넣었습니다. 생활비 현황판도 새로고침했습니다.', t: '오늘' }
+        ],
+        activity: [
+          { t: '오후 2:28', text: '관리자가 12월 전기세 37,170원을 알려 줬습니다.', kind: 'acc' },
+          { t: '오늘', text: '월세·관리비 탭 2026-12 전기세 칸 반영 (미확인)', kind: '' },
+          { t: '오늘', text: '10/29 78,680원 중복 확인 대기', kind: '' }
+        ],
+        deliverables: [
+          { id: 'd1', name: '생활비 정산 시트 · 2026-12 전기세 {전기세} 반영', meta: '크몽·정산 워커 · 오늘', badge: '반영 완료' },
+          { id: 'd2', name: '생활비 요약 · 총 {생활비총} / 1인 {생활비1인}', meta: '생활비 정산!G1:H10', badge: '시트' }
+        ]
+      },
+      {
+        id: 'r-kmong', title: '크몽·숨고 실시간 의뢰 감시', tone: 't-violet',
+        status: '진행 중', stage: 4, agent: 'pickle',
+        desc: '크몽·숨고 새 의뢰를 1시간 주기로 감시하고 있습니다. 소액 미끼 의뢰 #874457은 제출 가격을 골라야 지원이 나갑니다.',
+        approve: '확인 후 진행', deliver: '채팅 · 시트',
+        notes: '감시 워커는 계속 돌고 있습니다. #874457과 새로 잡힌 의뢰는 가격을 고른 뒤 제안을 보냅니다.',
+        messages: [
+          { id: 'm1', from: 'pickle', to: 'admin', text: '1시간 주기 감시를 돌리고 있습니다. #874457 소액 미끼 의뢰가 제출 가격을 기다립니다.', t: '오늘' }
+        ],
+        activity: [
+          { t: '오늘', text: '크몽·숨고 감시 조회 완료', kind: '' },
+          { t: '오늘', text: '소액 미끼 #874457 제출 가격 선택 대기', kind: '' }
         ],
         deliverables: []
+      },
+      {
+        id: 'r-story', title: 'Storytoob · 딩톡 매장 웹앱', tone: 't-teal',
+        status: '진행 중', stage: 4, agent: 'pickle',
+        desc: 'Storytoob 알리페이 매장 지도 601곳을 현장용 웹앱으로 배포했습니다. 딩톡 점검 목록과 대조되지 않은 523건이 남았습니다.',
+        approve: '확인 후 진행', deliver: '지도 웹앱 · 시트',
+        notes: '현장에서 매장명·주소를 다시 입력하지 않게 만든 지도입니다. 미매칭 523건은 현장 확인 뒤 목록에 붙입니다.',
+        messages: [
+          { id: 'm1', from: 'pickle', to: 'admin', text: '매장 지도 601곳을 배포했습니다. 딩톡 목록과 맞지 않는 523건은 현장 확인이 필요합니다.', t: '오늘' }
+        ],
+        activity: [
+          { t: '오늘', text: '현장용 매장 지도 601곳 배포', kind: 'acc' },
+          { t: '오늘', text: '미매칭 523건 목록 정리', kind: '' }
+        ],
+        deliverables: [
+          { id: 'd1', name: '현장용 매장 지도 · 601곳', meta: 'Storytoob · 배포 완료', badge: '배포' }
+        ]
+      },
+      {
+        id: 'r-aws', title: 'AWS·보안·계정 점검', tone: 't-blue',
+        status: '완료', stage: 4, agent: 'pickle',
+        desc: 'AWS 계정 192274357347 요금 27,451원 납부 완료. PAYCO 유출 조회와 gslee0103@gmail.com 휴면 연장도 확인했습니다.',
+        approve: '확인 후 진행', deliver: '채팅',
+        notes: '세 건 모두 처리했습니다. 다음 요금일 전날 확인 일정만 남겨 두면 됩니다.',
+        messages: [
+          { id: 'm1', from: 'dots', to: 'admin', text: 'AWS 27,451원 납부, PAYCO 유출 조회, gslee0103@gmail.com 휴면 연장까지 끝났습니다.', t: '오늘' }
+        ],
+        activity: [
+          { t: '오늘', text: 'AWS 요금 27,451원 납부', kind: 'acc' },
+          { t: '오늘', text: 'PAYCO 유출 조회 · gslee0103@gmail.com 휴면 연장 확인', kind: 'acc' }
+        ],
+        deliverables: [
+          { id: 'd1', name: 'AWS 192274357347 · 27,451원 납부 확인', meta: '줴줴이야 · 오늘', badge: '완료' },
+          { id: 'd2', name: 'PAYCO 유출 조회 · gslee0103@gmail.com 휴면 연장', meta: '줴줴이야 · 오늘', badge: '완료' }
+        ]
       }
     ],
     cards: [
-      { id: 'c-todo1', title: '문의 유형별로 예시와 처리 절차를 분리하면 검토가 쉬울 것 같아요...', desc: '문의 유형별로 예시와 처리 절차를 분리하면 검토가 쉬울 것 같아요. 초안이 나오면 제가 확인할게요.', priority: 'mid', col: 'todo', roomId: null, tag: '', due: '', agent: null, status: '', external: false },
-      { id: 'c-partner', title: '파트너 안내문 초안', desc: '다음 주 파트너 행사의 운영 일정을 안내하는 글을 준비해 주세요.', priority: 'high', col: 'doing', roomId: 'r-partner', tag: '콘텐츠 캘린더', due: '2026-12-18', agent: 'dots', status: 'wait', external: true },
-      { id: 'c-revisit', title: '재방문율 분석 요청', desc: '첫 주 재방문 추이를 요약해 주세요.', priority: 'low', col: 'doing', roomId: 'r-onboard', tag: '데이터 리포트', due: '2026-12-18', agent: 'muse', status: 'work', external: true },
-      { id: 'c-login', title: '첫 로그인 문의 분류', desc: '이번 주에 접수한 신규 회원 로그인 문의를 유형별로 묶어 주세요. 초안이 나오면 제가 확인할게요.', priority: 'urgent', col: 'review', roomId: 'r-login', tag: '서비스 데스크', due: '2026-12-18', agent: 'dots', status: 'approve', external: true },
-      { id: 'c-store', title: '스토어 소개 문구 검토', desc: '베타 버전의 변경 사항을 바탕으로 소개 문구를 다듬어 주세요.', priority: 'mid', col: 'review', roomId: null, tag: '출시 관리', due: '2026-12-18', agent: null, status: '', external: false },
-      { id: 'c-inbox', title: '수신함 통합 실험', desc: '네 단계의 결과를 모아 릴리스 점검표로 정리해 주세요.', priority: 'mid', col: 'done', roomId: 'r-inbox', tag: '', due: '', agent: 'pickle', status: 'done', external: true }
+      { id: 'c-jeongi', title: '12월 전기세 {전기세} 결제자 지정', desc: '1인 {전기세1인}. 결제자가 정해지면 월세·관리비 탭 상태를 정산 완료로 바꿉니다.', priority: 'high', col: 'review', roomId: 'r-living', tag: '생활비 정산', due: '', agent: 'pickle', status: 'approve', external: true },
+      { id: 'c-dup', title: '10/29 78,680원 중복 확인', desc: '다이소·이마트 78,680원이 다이소 49,000 + 이마트 38,500과 겹치는지 확인이 필요합니다.', priority: 'mid', col: 'todo', roomId: 'r-living', tag: '생활비 정산', due: '', agent: 'pickle', status: 'wait', external: true },
+      { id: 'c-herin', title: '해린봇 집 PC 반영 · 실방 확인', desc: '69a7327을 집 PC에 .업데이트하고 run_forever.bat 재실행. .화제던지기와 광고 #33/#31/#26 확인.', priority: 'urgent', col: 'doing', roomId: 'r-herin', tag: '해린봇', due: '', agent: 'muse', status: 'work', external: true },
+      { id: 'c-herin2', title: '해린봇 69a7327 CI 통과', desc: '2,867개 테스트 통과 (run 49070364460, 4m22s). 집 PC 반영 전 단계.', priority: 'mid', col: 'done', roomId: 'r-herin', tag: '해린봇', due: '', agent: 'muse', status: 'done', external: true },
+      { id: 'c-nam', title: '남건욱 님 연락처 문의 응대', desc: '지원자 시트 대구 5명 중 한 분. 문의에 답하고 면접 일정을 잡습니다.', priority: 'high', col: 'doing', roomId: 'r-jetti', tag: '제티 구인', due: '', agent: 'pickle', status: 'work', external: true },
+      { id: 'c-alba', title: '알바천국 기업가입 확인', desc: '제티 사업자등록(658-77-00591)으로 기업회원 가입 승인 여부 확인.', priority: 'mid', col: 'todo', roomId: 'r-jetti', tag: '제티 구인', due: '', agent: 'pickle', status: 'wait', external: true },
+      { id: 'c-appl', title: '지원자 명단 {지원자} 반영', desc: '대구 {대구} · 부산 {부산}. 지원자 명단 시트와 같은 값입니다.', priority: 'mid', col: 'done', roomId: 'r-jetti', tag: '제티 구인', due: '', agent: 'pickle', status: 'done', external: true },
+      { id: 'c-kmong', title: '크몽 #874457 제출 가격 선택', desc: '소액 미끼 의뢰. 제출 가격을 골라야 지원이 나갑니다.', priority: 'urgent', col: 'todo', roomId: 'r-kmong', tag: '크몽·숨고', due: '', agent: 'pickle', status: 'wait', external: true },
+      { id: 'c-kmong2', title: '크몽·숨고 1시간 감시 유지', desc: '감시 워커가 1시간 주기로 새 의뢰를 확인합니다.', priority: 'low', col: 'doing', roomId: 'r-kmong', tag: '크몽·숨고', due: '', agent: 'pickle', status: 'work', external: true },
+      { id: 'c-story', title: 'Storytoob 미매칭 523건 처리', desc: '딩톡 점검 목록과 대조되지 않은 523건. 현장에서 매장명·주소를 확인합니다.', priority: 'high', col: 'doing', roomId: 'r-story', tag: 'Storytoob', due: '', agent: 'pickle', status: 'work', external: true },
+      { id: 'c-story2', title: 'Storytoob 매장 지도 601곳 배포', desc: '내 위치·반경·하단 리스트가 있는 현장용 지도 웹앱.', priority: 'mid', col: 'done', roomId: 'r-story', tag: 'Storytoob', due: '', agent: 'pickle', status: 'done', external: true },
+      { id: 'c-work', title: '작업 내역 시트 최신화', desc: '누적 {작업건수} · {작업비}. 새 작업이 있으면 작업 내역 탭에 추가합니다.', priority: 'mid', col: 'todo', roomId: 'r-living', tag: '작업비 정산', due: '', agent: 'pickle', status: 'wait', external: true },
+      { id: 'c-aws', title: 'AWS 192274357347 요금 27,451원 납부', desc: '납부 완료. 연체 없이 정리했습니다.', priority: 'high', col: 'done', roomId: 'r-aws', tag: 'AWS·보안', due: '', agent: 'pickle', status: 'done', external: true },
+      { id: 'c-aws2', title: 'PAYCO 유출 조회 · 휴면 연장', desc: 'PAYCO 유출 조회와 gslee0103@gmail.com 휴면 연장 확인.', priority: 'low', col: 'done', roomId: 'r-aws', tag: 'AWS·보안', due: '', agent: 'pickle', status: 'done', external: true }
     ],
     approvals: [
-      { id: 'ap1', cardId: 'c-login', roomId: 'r-login', title: '첫 로그인 문의 분류', by: 'grok', desc: '분류 기준 다섯 가지와 예시 12건을 정리했습니다. 기준 두 개가 겹쳐 정리안을 함께 올렸습니다.', t: '오전 10:05', done: false },
-      { id: 'ap2', cardId: 'c-partner', roomId: 'r-partner', title: '파트너 안내문 초안', by: 'dots', desc: '행사 안내문 목차와 톤을 잡았습니다. 문장 다듬기 전에 방향만 확인해 주세요.', t: '오전 11:40', done: false }
+      { id: 'ap1', cardId: 'c-jeongi', roomId: 'r-living', title: '12월 전기세 {전기세} 결제자 지정', by: 'pickle', desc: '1인 {전기세1인}. 결제자를 정하면 월세·관리비 탭 상태를 정산 완료로 바꿉니다.', t: '오늘', done: false },
+      { id: 'ap2', cardId: 'c-dup', roomId: 'r-living', title: '10/29 78,680원 중복 여부', by: 'pickle', desc: '다이소·이마트 78,680원과 다이소 49,000 + 이마트 38,500이 겹칩니다. 중복이면 한 줄을 지웁니다.', t: '오늘', done: false },
+      { id: 'ap3', cardId: 'c-kmong', roomId: 'r-kmong', title: '크몽 #874457 제출 가격', by: 'pickle', desc: '소액 미끼 의뢰입니다. 제출 가격을 고르면 지원을 보냅니다.', t: '오늘', done: false },
+      { id: 'ap4', cardId: 'c-herin', roomId: 'r-herin', title: '해린봇 실방 확인 결과', by: 'muse', desc: '집 PC .업데이트 뒤 .화제던지기와 광고 #33/#31/#26이 정상인지 알려 주세요.', t: '오늘', done: false }
     ],
     inbox: [
-      { id: 'ib1', roomId: 'r-partner', agent: 'dots', title: 'Dots 응답 대기 · 파트너 안내문 초안', desc: '수신함에 요청문을 준비했습니다. 답변을 등록하면 다음 단계로 넘어갑니다.', t: '오전 11:35', done: false },
-      { id: 'ib2', roomId: 'r-login', agent: 'grok', title: 'Grok Bot 승인 요청 · 첫 로그인 문의 분류', desc: '분류 기준 정리안이 도착했습니다. 승인함에서 확인할 수 있습니다.', t: '오전 10:05', done: false }
+      { id: 'ib1', roomId: 'r-living', agent: 'pickle', title: '생활비 시트 확인 · 2026-12 전기세 {전기세}', desc: '미결제 상태로 올렸습니다. 결제자를 정하면 정산 완료로 바꿉니다.', t: '오늘', done: false },
+      { id: 'ib2', roomId: 'r-kmong', agent: 'pickle', title: '크몽 #874457 가격 선택 대기', desc: '제출 가격을 고르면 제안을 보냅니다.', t: '오늘', done: false },
+      { id: 'ib3', roomId: 'r-herin', agent: 'muse', title: '해린봇 실방 확인 · 광고 3건', desc: '69a7327을 집 PC에 올린 뒤 .화제던지기와 광고 #33/#31/#26을 확인해 주세요.', t: '오늘', done: false },
+      { id: 'ib4', roomId: 'r-jetti', agent: 'pickle', title: '제티 지원자 명단 반영 완료', desc: '총 {지원자}(대구 {대구} · 부산 {부산}) 반영했습니다. 남건욱 님 문의가 남았습니다.', t: '오늘', done: true }
     ],
     channels: {
       work: [
-        { id: 'w1', from: 'harin', text: '오늘 광고 발송 3건 처리했어요. 중복 발송 차단도 정상입니다.', t: '오후 9:12' },
-        { id: 'w2', from: 'admin', text: '확인. 내일 아침에 정산표 올려줘.', t: '오후 9:20' }
+        { id: 'w1', from: 'dots', text: '오늘 안건: 해린봇 69a7327 CI 통과(집 PC 반영 대기) · 제티 지원자 {지원자} 반영 · 12월 전기세 {전기세} 미결제 · 크몽 #874457 가격 대기.', t: '오늘' }
       ],
-      free: [
-        { id: 'f1', from: 'muse', text: '새 초안 톤이 너무 딱딱한지 봐줘요. 캐주얼하게 바꿀까요?', t: '오후 8:40' },
-        { id: 'f2', from: 'admin', text: '조금만 부드럽게. 이모지는 빼고.', t: '오후 8:44' }
-      ]
+      free: []
     },
     floors: [
       {
         id: 7, code: '7F', name: '대표실 · 비서실', en: 'EXECUTIVE & SECRETARY', badge: '결제 2건', tone: 'pay',
-        desc: '결제 대기 안건을 모아둡니다. (본안 확인은 즉시, 일정·이벤트는 발표 다음 날 자동 정리)',
-        done: [{ t: '디자인 구독 결제 승인', m: '오늘 10:22' }, { t: '주간 일정표 정리', m: '오늘 09:40' }],
-        live: [{ t: '12월 정산서 검토', m: '12/17 마감' }, { t: '파트너 행사 안내 발송', m: '←12/21' }],
+        desc: '결제·승인 안건을 모읍니다. 12월 전기세는 {전기세}로 미결제, AWS 27,451원은 납부 완료.',
+        done: [{ t: 'AWS 27,451원 납부 확인', m: '오늘' }, { t: 'gslee0103@gmail.com 휴면 연장', m: '오늘' }],
+        live: [{ t: '12월 전기세 {전기세} 결제자 지정', m: '미결제' }, { t: '10/29 78,680원 중복 확인', m: '대기' }],
         agenda: [
-          { id: 'a71', title: '12월 정산서 검토 · 결제 승인', tag: '결제', tone: 'pay', due: '12/17', done: false },
-          { id: 'a72', title: '디자인 구독 갱신 결제', tag: '결제', tone: 'pay', due: '12/18', done: false },
-          { id: 'a73', title: '파트너 행사 안내문 최종 확인', tag: '사업', tone: 'biz', due: '12/21', done: false }
+          { id: 'a71', title: '12월 전기세 {전기세} 결제자 지정', tag: '결제', tone: 'pay', due: '미결제', done: false },
+          { id: 'a72', title: '10/29 78,680원 중복 확인', tag: '결제', tone: 'pay', due: '대기', done: false },
+          { id: 'a73', title: 'AWS 다음 요금 확인 일정', tag: '결제', tone: 'pay', due: '요금일 전날', done: false }
         ]
       },
       {
-        id: 6, code: '6F', name: '메이커랩스', en: 'MAKER LABS', badge: '사업 4건', tone: 'biz',
-        desc: '진행 중인 사업 안건을 모아둡니다. (신규 3건 · 검토 1건)',
-        done: [{ t: '숨고 프로필 100% 완성', m: '어제 18:05' }, { t: '크몽 감시 575차 조회', m: '오늘 09:02' }],
-        live: [{ t: '신규 외주 제안서 3건', m: '12/16 마감' }, { t: '스레드 계정 세팅', m: '이번 주' }],
+        id: 6, code: '6F', name: '사업실 · 구인', en: 'BUSINESS & HIRING', badge: '사업 3건', tone: 'biz',
+        desc: '제티 구인과 크몽·숨고 외주를 돌립니다. 지원자 {지원자}(대구 {대구} · 부산 {부산}).',
+        done: [{ t: '지원자 3명 시트 추가', m: '오늘 05:10' }, { t: '크몽·숨고 감시 유지', m: '오늘' }],
+        live: [{ t: '남건욱 님 연락처 문의', m: '진행 중' }, { t: '크몽 #874457 제출 가격', m: '대기' }],
         agenda: [
-          { id: 'a61', title: '크몽 1시간 감시 주기 점검', tag: '자동화', tone: 'auto', due: '상시', done: false },
-          { id: 'a62', title: '신규 견적서 3건 회신', tag: '사업', tone: 'biz', due: '12/16', done: false },
-          { id: 'a63', title: '숨고 캐시 잔액 확인', tag: '결제', tone: 'pay', due: '12/18', done: false }
+          { id: 'a61', title: '남건욱 님 연락처 문의 응대', tag: '구인', tone: 'biz', due: '진행 중', done: false },
+          { id: 'a62', title: '알바천국 기업가입 확인', tag: '구인', tone: 'biz', due: '대기', done: false },
+          { id: 'a63', title: '크몽 #874457 제출 가격 선택', tag: '외주', tone: 'biz', due: '대기', done: false }
         ]
       },
       {
-        id: 5, code: '5F', name: '출판 · 디지털 수익', en: 'PUBLISHING & DIGITAL', badge: 'Step 1 대기', tone: 'cool',
-        desc: '책과 디지털 상품의 다음 단계를 기다립니다. (Step 1 대기)',
-        done: [{ t: '전자책 목차 확정', m: '12/09 15:20' }],
-        live: [{ t: 'Step 1 원고 다듬기', m: '12/20 마감' }],
+        id: 5, code: '5F', name: '소통방 · 해린봇', en: 'CHAT ROOM & BOT', badge: '실방 확인 대기', tone: 'cool',
+        desc: '텔레그램 소통방 봇을 집 PC에서 돌립니다. 69a7327 CI 통과, 실방 확인만 남았습니다.',
+        done: [{ t: '69a7327 CI 2,867개 통과', m: '오늘' }],
+        live: [{ t: 'run_forever.bat 재실행', m: '집 PC' }, { t: '광고 #33/#31/#26 확인', m: '실방 대기' }],
         agenda: [
-          { id: 'a51', title: 'Step 1 원고 2장 검토', tag: '출판', tone: 'content', due: '12/20', done: false },
-          { id: 'a52', title: '표지 시안 고르기', tag: '디자인', tone: 'biz', due: '12/22', done: false }
+          { id: 'a51', title: '집 PC .업데이트 · run_forever.bat 재실행', tag: '자동화', tone: 'auto', due: '오늘', done: false },
+          { id: 'a52', title: '.화제던지기 · 광고 #33/#31/#26 실방 확인', tag: '자동화', tone: 'auto', due: '오늘', done: false },
+          { id: 'a53', title: '프리미엄 이모지 출력 확인', tag: '자동화', tone: 'auto', due: '대기', done: false }
         ]
       },
       {
-        id: 4, code: '4F', name: '콘텐츠 · 미디어', en: 'CONTENT & MEDIA', badge: '초안 10편', tone: 'content',
-        desc: '쇼츠와 SNS 초안을 모아둡니다. (초안 10편 · 발행 대기)',
-        done: [{ t: '코코베어 쇼츠 3편 업로드', m: '12/12 21:10' }],
-        live: [{ t: '12월 초안 10편 검수', m: '12/19 마감' }, { t: '서아 X 재개 여부 결정', m: '보류' }],
+        id: 4, code: '4F', name: '현장 · 매장', en: 'FIELD & STORES', badge: '601곳 배포', tone: 'content',
+        desc: 'Storytoob·딩톡 매장 지도를 현장에서 씁니다. 601곳 배포, 미매칭 523건 처리 대기.',
+        done: [{ t: '매장 지도 601곳 배포', m: '오늘' }],
+        live: [{ t: '미매칭 523건 현장 확인', m: '대기' }],
         agenda: [
-          { id: 'a41', title: '12월 초안 10편 검수', tag: '콘텐츠', tone: 'content', due: '12/19', done: false },
-          { id: 'a42', title: '쇼츠 3편 예약 발행', tag: '콘텐츠', tone: 'content', due: '12/15', done: false },
-          { id: 'a43', title: '썸네일 템플릿 정리', tag: '디자인', tone: 'biz', due: '12/20', done: true }
+          { id: 'a41', title: '미매칭 523건 처리', tag: '현장', tone: 'content', due: '진행 중', done: false },
+          { id: 'a42', title: '현장 의견 반영', tag: '현장', tone: 'content', due: '대기', done: false }
         ]
       },
       {
-        id: 3, code: '3F', name: 'AI R&D · 디바이스', en: 'AI R&D & DEVICES', badge: '구상 중', tone: 'cool',
-        desc: '새 에이전트와 기기를 실험합니다. (구상 중)',
-        done: [{ t: '해린봇 광고 중복 발송 차단', m: '12/10 00:30' }],
-        live: [{ t: '에이전트 파이프라인 구상', m: '기한 없음' }],
+        id: 3, code: '3F', name: '서버 · 자동화', en: 'SERVER & AUTOMATION', badge: '감시 가동', tone: 'auto',
+        desc: '쿠마몬봇(오라클)과 크몽 감시, 해린봇 하트비트가 도는 층입니다.',
+        done: [{ t: '크몽·숨고 감시 가동', m: '오늘' }],
+        live: [{ t: '쿠마몬봇 @kumamon_1bot', m: '오라클' }, { t: '크몽·숨고 감시', m: '1시간 주기' }],
         agenda: [
-          { id: 'a31', title: '에이전트 파이프라인 설계 노트', tag: 'R&D', tone: 'content', due: '12/24', done: false },
-          { id: 'a32', title: '로컬 실행 환경 정리', tag: '자동화', tone: 'auto', due: '12/27', done: false }
+          { id: 'a31', title: '쿠마몬봇 접속 확인', tag: '자동화', tone: 'auto', due: '수시', done: false },
+          { id: 'a32', title: '감시 워커 로그 확인', tag: '자동화', tone: 'auto', due: '매일', done: false }
         ]
       },
       {
-        id: 2, code: '2F', name: '개인 · 일정', en: 'PERSONAL & SCHEDULE', badge: '내일 11:00', tone: 'cool',
-        desc: '개인 일정과 생활 정산을 챙깁니다. (내일 11:00 일정)',
-        done: [{ t: '생활비 1/3 송금 확인', m: '12/11 09:15' }],
-        live: [{ t: '내일 11:00 예약', m: '내일 11:00' }],
+        id: 2, code: '2F', name: '생활 · 정산', en: 'LIVING & SETTLEMENT', badge: '1인 {생활비1인}', tone: 'pay',
+        desc: '생활비 {생활비총}을 3인 1/3로 정산합니다. 12월 월세·관리비 합계 {월세합계}.',
+        done: [{ t: '12월 전기세 {전기세} 시트 반영', m: '오늘' }],
+        live: [{ t: '10월·11월 정산', m: '완료' }, { t: '12월 관리비·전기세', m: '미결제' }],
         agenda: [
-          { id: 'a21', title: '내일 11:00 예약 확인', tag: '일정', tone: 'content', due: '내일 11:00', done: false },
-          { id: 'a22', title: '12월 생활비 정산 입력', tag: '정산', tone: 'pay', due: '12/15', done: false },
-          { id: 'a23', title: '룸메이트 회의 잡기', tag: '일정', tone: 'biz', due: '12/16', done: false }
+          { id: 'a21', title: '12월 전기세 결제자 지정', tag: '정산', tone: 'pay', due: '대기', done: false },
+          { id: 'a22', title: '10/29 78,680원 중복 확인', tag: '정산', tone: 'pay', due: '대기', done: false },
+          { id: 'a23', title: '1월 관리비·가스비 입력', tag: '정산', tone: 'pay', due: '1월', done: false }
         ]
       },
       {
-        id: 1, code: '1F', name: '자동화 관제실', en: 'AUTOMATION CONTROL', badge: '18개 가동', tone: 'auto',
-        desc: '워커 18개가 돌아가는 관제실입니다. (정상 18 · 오류 0)',
-        done: [{ t: '워커 18개 정상 가동 확인', m: '오늘 08:00' }, { t: '크몽 감시 조회 성공', m: '오늘 09:02' }],
-        live: [{ t: '크몽 감시 1시간 주기', m: '상시' }, { t: '해린봇 하트비트', m: '5분 주기' }],
+        id: 1, code: '1F', name: '관제실', en: 'CONTROL ROOM', badge: 'LIVE', tone: 'auto',
+        desc: '오늘 돌아가는 일을 한눈에 봅니다. 작업 누적 {작업건수} · {작업비}.',
+        done: [{ t: '작업 내역 시트 {작업건수}', m: '오늘' }],
+        live: [{ t: '크몽·숨고 감시', m: '1시간 주기' }, { t: '해린봇 하트비트', m: '5분 주기' }],
         agenda: [
-          { id: 'a11', title: '워커 로그 오류 0건 확인', tag: '자동화', tone: 'auto', due: '매일', done: false },
-          { id: 'a12', title: '크몽 감시 주기 재확인', tag: '자동화', tone: 'auto', due: '12/14', done: false }
+          { id: 'a11', title: '작업 내역 마감 전 입력', tag: '자동화', tone: 'auto', due: '매일', done: false },
+          { id: 'a12', title: '감시 로그 확인', tag: '자동화', tone: 'auto', due: '매일', done: false }
         ]
       }
     ]
   };
+
+  /* ---------------- 실제 시트 값 (실시간 백엔드가 덮어쓴다) ---------------- */
+  var LIVE = {
+    '전기세': '37,170원', '전기세1인': '12,390원', '전기세상태': '미결제',
+    '관리비': '60,000원', '관리비1인': '20,000원', '인터넷': '27,000원',
+    '월세합계': '124,170원', '월세1인합계': '41,390원',
+    '생활비총': '2,485,050원', '생활비1인': '828,350원',
+    '지원자': '9명', '대구': '5명', '부산': '4명',
+    '작업건수': '6,277건', '작업비': '10,121,300원', '결제테스트': '198건', '작업최근': '12/12'
+  };
+  var SRC = { mode: 'static', at: '', raw: null };
+  var SNAP_AT = '12-13';
+
+  function lv(t) {
+    return String(t == null ? '' : t).replace(/\{([가-힣A-Za-z0-9_]+)\}/g, function (m, k) {
+      return LIVE[k] == null ? m : LIVE[k];
+    });
+  }
+  function num(n) {
+    var s = String(Math.round(Number(n)));
+    return s.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+  function won(n) { return n == null ? null : num(n) + '원'; }
+  function ea(n) { return n == null ? null : num(n) + '건'; }
+  function hhmm(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    var h = d.getHours(), m = d.getMinutes();
+    return (h < 10 ? '0' + h : h) + ':' + (m < 10 ? '0' + m : m);
+  }
+  function srcText() {
+    if (SRC.mode === 'live') return '실시간 연동' + (SRC.at ? ' · ' + SRC.at : '');
+    if (SRC.mode === 'stale') return '캐시 값' + (SRC.at ? ' · ' + SRC.at : '');
+    return '정적 스냅샷 · ' + SNAP_AT + ' 기준';
+  }
+  function srcShort() {
+    return SRC.mode === 'live' ? '실시간' : SRC.mode === 'stale' ? '캐시' : '스냅샷';
+  }
+  function srcHTML(cls) {
+    return '<span class="' + (cls || 'src') + ' ' + SRC.mode + '"><i></i>' + esc(srcText()) + '</span>';
+  }
+
+  function applyLive(d) {
+    if (!d || !d.source) return false;
+    var L = d.living || {}, R = d.rent || {}, W = d.work || {}, A = d.applicants || {};
+    if (L.total != null) LIVE['생활비총'] = won(L.total);
+    if (L.one_third != null) LIVE['생활비1인'] = won(L.one_third);
+    (R.items || []).forEach(function (it) {
+      if (!it || !it.item) return;
+      var amt = it.amount != null ? won(it.amount) : '미입력';
+      var share = it.share != null ? won(it.share) : '—';
+      if (it.item.indexOf('전기') >= 0) {
+        LIVE['전기세'] = amt;
+        LIVE['전기세1인'] = share;
+        LIVE['전기세상태'] = it.settled ? '정산 완료' : '미결제';
+      } else if (it.item.indexOf('관리') >= 0) {
+        LIVE['관리비'] = amt;
+        LIVE['관리비1인'] = share;
+      } else if (it.item.indexOf('인터넷') >= 0) {
+        LIVE['인터넷'] = amt;
+      }
+    });
+    if (R.total != null) LIVE['월세합계'] = won(R.total);
+    if (R.share_total != null) LIVE['월세1인합계'] = won(R.share_total);
+    var T = W.totals || {};
+    var cnt = T.count != null ? T.count : (W.calc || {}).count;
+    if (cnt != null) LIVE['작업건수'] = ea(cnt);
+    if (T.paytest != null) LIVE['결제테스트'] = ea(T.paytest);
+    if (T.amount != null) LIVE['작업비'] = won(T.amount);
+    if (W.latest_date) LIVE['작업최근'] = String(W.latest_date).slice(5).replace('-', '/');
+    if (A.total != null) LIVE['지원자'] = A.total + '명';
+    var reg = A.regions || {};
+    if (reg['대구'] != null) LIVE['대구'] = reg['대구'] + '명';
+    if (reg['부산'] != null) LIVE['부산'] = reg['부산'] + '명';
+    SRC.raw = d;
+    return true;
+  }
+
+  function pullLive(force) {
+    if (!window.fetch) return;
+    fetch('api/refresh' + (force ? '?t=' + Date.now() : ''), { headers: { 'Accept': 'application/json' } })
+      .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(function (d) {
+        if (!applyLive(d)) throw new Error('shape');
+        SRC.mode = d.stale ? 'stale' : 'live';
+        SRC.at = hhmm(d.as_of);
+        render();
+      })
+      .catch(function () {
+        if (SRC.mode !== 'live' && SRC.mode !== 'stale') { SRC.mode = 'static'; render(); }
+      });
+  }
 
   /* ---------------- store ---------------- */
   var S;
@@ -398,6 +544,55 @@
     el._t = setTimeout(function () { el.classList.remove('show'); }, 2100);
   }
 
+  /* ---------------- 실제 연동 도우미 ---------------- */
+  var HKEY = 'agentsroom.handoff.v2';
+
+  function promptLink(tplId, labelHTML) {
+    var tpl = document.getElementById(tplId);
+    var a = tpl && tpl.content && tpl.content.firstElementChild;
+    if (!a) return '';
+    var el = a.cloneNode(true);
+    if (labelHTML) el.innerHTML = labelHTML;
+    return el.outerHTML;
+  }
+
+  function saveHandoff(r, text, to) {
+    try {
+      localStorage.setItem(HKEY, JSON.stringify({
+        roomId: r.id, room: r.title, to: AGENTS[to] ? AGENTS[to].name : '전체',
+        text: text, at: new Date().toISOString()
+      }));
+    } catch (e) { }
+  }
+
+  function handoffHTML(r) {
+    return '<div class="handoff"><div class="hd-h">' + ic('save', 13) + '앱에 저장한 메모</div>' +
+      '<div class="hd-t">' + esc(lv(r.handoff.text)) + '</div>' +
+      '<div class="hd-n">이 화면은 메모를 저장만 합니다. 에이전트가 자동으로 답하지 않아요. 아래 버튼으로 줴줴이야에게 보내면 커밋·시트·연락 같은 실제 처리가 이어집니다.</div>' +
+      '<div class="hd-a">' + promptLink('promptTpl') + '</div></div>';
+  }
+
+  function sourceModal() {
+    var d = SRC.raw || {};
+    function row(k, v) { return '<div class="meta-row">' + esc(k) + '<span class="mv">' + esc(v || '—') + '</span></div>'; }
+    var rows = row('생활비 총액', LIVE['생활비총']) +
+      row('생활비 1인 부담', LIVE['생활비1인']) +
+      row('12월 월세·관리비 합계', LIVE['월세합계']) +
+      row('12월 전기세', LIVE['전기세'] + ' · 1인 ' + LIVE['전기세1인'] + ' · ' + LIVE['전기세상태']) +
+      row('지원자', LIVE['지원자'] + ' · 대구 ' + LIVE['대구'] + ' · 부산 ' + LIVE['부산']) +
+      row('작업 누적', LIVE['작업건수'] + ' · ' + LIVE['작업비'] + ' · 결제테스트 ' + LIVE['결제테스트']);
+    openModal(mHead('데이터 출처') +
+      '<div class="m-body">' +
+      '<div class="m-note" style="color:#b9bacb">' + esc(srcText()) + '</div>' +
+      '<div class="meta">' + rows + '</div>' +
+      '<div class="m-note">시트: 생활비 정산 및 작업비 · 당근 지원자 관리명단 (xeoxeom1212@gmail.com)</div>' +
+      (d.as_of ? '<div class="m-note">시트를 읽은 시각 ' + esc(String(d.as_of).slice(0, 16).replace('T', ' ')) + '</div>' : '') +
+      '<div class="m-note">피클 앱에서 열면 열 때마다 시트를 다시 읽습니다. GitHub Pages처럼 백엔드가 없는 곳에서는 마지막 배포 시점 값(정적 스냅샷)으로 보입니다.</div>' +
+      '<div class="m-note">작업방 메모·카드 이동은 이 앱에 저장되는 기록입니다. 에이전트가 자동으로 답하지 않고, 실제 처리는 줴줴이야 채팅에서 이어집니다.</div>' +
+      '</div><div class="m-foot"><button class="btn" data-act="modal-close">닫기</button>' +
+      '<button class="btn primary" data-act="refresh">시트에서 다시 읽기</button></div>');
+  }
+
   /* ---------------- shell ---------------- */
   function sidebarHTML() {
     var v = S.view;
@@ -425,6 +620,7 @@
         '<span class="nm">' + esc(r.title) + '</span><span class="st ' + r.tone + '"></span></button>';
     });
     h += '</div>';
+    h += '<div class="sb-src-wrap"><button class="sb-src ' + SRC.mode + '" data-act="src"><i></i>' + esc(srcText()) + '</button></div>';
     h += '<div class="sb-foot"><button class="sb-user" data-act="profile"><span class="avatar">' + ic('users', 16) + '</span>' +
       '<span><span class="u1">관리자</span><br><span class="u2">내 Mac</span></span><span class="gear" data-act="profile">' + ic('gear', 16) + '</span></button></div>';
     h += '</aside>';
@@ -443,8 +639,8 @@
               : S.view === 'approvals' ? '승인함'
                 : S.view === 'agents' ? '에이전트'
                   : S.view.indexOf('channel:') === 0 ? '#' + (S.view.split(':')[1] === 'work' ? ' 업무' : ' 자유대화') : 'Agents Room';
-    var right = '';
-    if (S.view === 'kanban') right = '<button class="mt-btn" data-act="new-card" aria-label="새 카드">' + ic('plus', 16) + '</button>';
+    var right = '<button class="mt-src ' + SRC.mode + '" data-act="src" aria-label="데이터 출처">' + srcShort() + '</button>';
+    if (S.view === 'kanban') right += '<button class="mt-btn" data-act="new-card" aria-label="새 카드">' + ic('plus', 16) + '</button>';
     return '<div class="m-top"><button class="mt-btn" data-act="nav" aria-label="메뉴">' + ic('menu', 17) + '</button>' +
       '<div class="mt-title">' + esc(title) + '</div><div class="mt-right">' + right + '</div></div>';
   }
@@ -468,12 +664,12 @@
   function pipelineHTML(r) {
     var h = '<div class="pipeline">';
     STAGES.forEach(function (s, i) {
-      var active = (r.stage === i + 1);
+      var active = (r.agent === s.key) || (r.stage === i + 1 && !r.agent);
       h += '<button class="stage ' + (active ? 'active' : '') + '" data-stage="' + (i + 1) + '" data-agent="' + s.key + '" aria-label="' + s.name + ' 단계">' +
         '<span class="av-wrap"><span class="av">' + charSVG(s.key, 66) + '</span>' +
         '<span class="role-chip">' + ic(s.icon, 12) + '</span></span>' +
         '<span class="stage-name">' + AGENTS[s.key].name + '</span>' +
-        '<span class="stage-role">' + (s.key === 'pickle' ? '최종 정리' : s.name === '기획' ? '기획' : s.name) + '</span></button>';
+        '<span class="stage-role">' + esc(AGENTS[s.key].role) + '</span></button>';
       if (i < 3) h += '<span class="link ' + (r.stage > i + 1 ? 'done' : '') + '"></span>';
     });
     return h + '</div>';
@@ -492,7 +688,7 @@
       '<span class="msg-arrow">→</span>' +
       '<span class="msg-to">' + esc(toName) + '</span>' +
       '<span class="msg-time">' + esc(m.t || '') + '</span></div>' +
-      '<div class="msg-text">' + esc(m.text) + '</div></div></div>';
+      '<div class="msg-text">' + esc(lv(m.text)) + '</div></div></div>';
   }
 
   function feedHTML(r) {
@@ -504,14 +700,14 @@
       }
       return '<div class="feed"><div class="deliv">' + r.deliverables.map(function (d) {
         return '<button class="deliv-item" data-act="open-deliver"><span class="deliv-ic">' + ic('doc', 18) + '</span>' +
-          '<span><span class="deliv-t">' + esc(d.name) + '</span><span class="deliv-m">' + esc(d.meta) + '</span></span>' +
+          '<span><span class="deliv-t">' + esc(lv(d.name)) + '</span><span class="deliv-m">' + esc(lv(d.meta)) + '</span></span>' +
           '<span class="deliv-b">' + esc(d.badge || '완료') + '</span></button>';
       }).join('') + '</div></div>';
     }
     if (S.roomTab === 'act') {
       return '<div class="feed"><div class="timeline">' + (r.activity || []).slice().reverse().map(function (a) {
         return '<div class="tl-item"><span class="tl-dot ' + (a.kind === 'acc' ? 'acc' : '') + '">' + ic('checkc', 11) + '</span>' +
-          '<div class="tl-body"><div class="tl-t">' + esc(a.text) + '</div><div class="tl-w">' + esc(a.t) + '</div></div></div>';
+          '<div class="tl-body"><div class="tl-t">' + esc(lv(a.text)) + '</div><div class="tl-w">' + esc(a.t) + '</div></div></div>';
       }).join('') + '</div></div>';
     }
     var msgs = r.messages || [];
@@ -520,12 +716,13 @@
     if (r.status === '중단') {
       body += '<div class="msg sys">작업이 중단되었습니다. 다시 시작하면 이어서 진행됩니다.</div>';
     }
+    if (r.handoff) body += handoffHTML(r);
     return '<div class="feed" id="feed">' + body + '</div>';
   }
 
   function composerHTML(r) {
     var target = S.mentionTo || 'dots';
-    var tName = target === 'all' ? '전체' : AGENTS[target] ? AGENTS[target].name : 'Dots';
+    var tName = target === 'all' ? '전체' : AGENTS[target] ? AGENTS[target].name : '줴줴이야';
     var menu = '<div class="mention-menu" id="mentionMenu">';
     Object.keys(AGENTS).forEach(function (k) {
       menu += '<button class="mention-item ' + (target === k ? 'on' : '') + '" data-act="mention" data-to="' + k + '">' +
@@ -534,27 +731,27 @@
     menu += '<button class="mention-item ' + (target === 'all' ? 'on' : '') + '" data-act="mention" data-to="all"><span class="all">@</span>전체</button></div>';
     return '<div class="composer-wrap"><div class="composer">' +
       '<div class="mention"><button class="mention-btn" data-act="mention-toggle" aria-haspopup="true">@<span id="mentionLabel">' + esc(tName) + '</span><span class="caret">▼</span></button>' + menu + '</div>' +
-      '<textarea class="cin" id="cin" rows="1" placeholder="담당자에게 수정할 내용을 입력하세요" aria-label="메시지 입력"></textarea>' +
+      '<textarea class="cin" id="cin" rows="1" placeholder="담당에게 남길 메모" aria-label="메모 입력"></textarea>' +
       '<button class="send" id="sendBtn" data-act="send" aria-label="전송">' + ic('send', 16) + '</button>' +
-      '</div><div class="composer-hint"><span>Enter 전송</span><span class="dotsep"></span><span>Shift + Enter 줄바꿈</span><span class="dotsep"></span><span>@ 로 담당자 지정</span></div></div>';
+      '</div><div class="composer-hint"><span>Enter 로 앱에 저장</span><span class="dotsep"></span><span>Shift + Enter 줄바꿈</span><span class="dotsep"></span><span>@ 로 담당 지정</span></div></div>';
   }
 
   function railHTML(r) {
     var agent = AGENTS[r.agent || 'dots'];
     var stWord = r.status;
-    var head = r.status === '완료' ? 'Pickle 정리 완료' : agent.name + ' ' + (stWord === '진행 중' ? '작업 중' : stWord);
+    var head = r.status === '완료' ? '완료된 작업방' : agent.name + ' · ' + agent.role;
     var h = '<aside class="rail" id="rail">';
     h += '<div class="rail-title">작업 관리</div>';
     h += '<div class="status-card"><div class="sc-head">' + ic('chat', 16) + '<span>' + esc(head) + '</span></div>' +
-      '<div class="sc-desc">' + esc(r.notes || '') + '</div><div class="sc-actions">' +
+      '<div class="sc-desc">' + esc(lv(r.notes || '')) + '</div><div class="sc-actions">' +
       (r.status === '완료'
         ? '<button class="btn primary" data-act="todeliv">' + ic('folder', 15) + '결과물 보기</button>'
-        : '<button class="btn primary" data-act="answer">' + ic('checkc', 15) + '요청 확인 · 답변 등록</button>') +
-      '<button class="btn" data-act="copy">' + ic('copy', 15) + '복사하고 앱 열기</button></div></div>';
+        : promptLink('promptTpl', ic('chat', 15) + '이어서 처리 요청')) +
+      '<button class="btn" data-act="copy">' + ic('copy', 15) + '요청문 복사</button></div></div>';
 
-    h += '<div class="rail-block"><div class="rb-h"><span class="t">작업 단계</span><span class="v"><b>' + r.stage + '</b> / 4</span></div><div class="steps">';
+    h += '<div class="rail-block"><div class="rb-h"><span class="t">담당 에이전트</span><span class="v">' + esc(agent.name) + '</span></div><div class="steps">';
     STAGES.forEach(function (s, i) {
-      var cls = r.stage === i + 1 ? 'on' : (r.stage > i + 1 ? 'done' : '');
+      var cls = r.agent === s.key ? 'on' : '';
       h += '<button class="step ' + cls + '" data-stage="' + (i + 1) + '">' +
         '<span class="si">' + ic(s.icon, 15) + '</span><span class="sname">' + s.name + '</span>' +
         '<span class="sagent">' + AGENTS[s.key].name + '<span class="chev">' + ic('chev', 11) + '</span></span></button>';
@@ -562,8 +759,9 @@
     h += '</div></div>';
 
     h += '<div class="meta">' +
-      '<div class="meta-row">' + ic('checkc', 14) + '승인 방식<span class="mv">' + esc(r.approve || '단계마다 승인') + '</span></div>' +
-      '<div class="meta-row">' + ic('plane', 14) + '전달 방식<span class="mv">' + esc(r.deliver || '파일 · MCP') + '</span></div>' +
+      '<div class="meta-row">' + ic('checkc', 14) + '확인 방식<span class="mv">' + esc(r.approve || '확인 후 진행') + '</span></div>' +
+      '<div class="meta-row">' + ic('plane', 14) + '기록 방식<span class="mv">' + esc(r.deliver || '채팅 · 시트') + '</span></div>' +
+      '<div class="meta-row">' + ic('info', 14) + '데이터 출처<span class="mv">' + esc(srcText()) + '</span></div>' +
       '</div>';
 
     h += '<div class="rail-actions"><button class="btn" data-view="inbox">' + ic('inbox', 15) + '수신함 열기</button>' +
@@ -575,7 +773,7 @@
   function roomHTML() {
     var r = curRoom();
     var h = '<div class="room"><div class="room-main">';
-    h += '<div class="rb-head"><div class="rb-title">' + esc(r.title) + '</div>' + roomStatusChip(r.status) +
+    h += '<div class="rb-head"><div class="rb-title">' + esc(lv(r.title)) + '</div>' + roomStatusChip(r.status) + '<span class="rb-src">' + srcHTML('src sm') + '</span>' +
       '<div class="rb-actions">' +
       '<button class="btn pause" data-act="pause">' + ic('pause', 14) + '<span>' + (r.paused ? '재개' : '일시 정지') + '</span></button>' +
       '<button class="win" data-act="window" aria-label="창 전환">' + ic('win', 16) + '</button>' +
@@ -595,23 +793,23 @@
   /* ---------------- kanban ---------------- */
   function cardHTML(c) {
     var p = PRI[c.priority] || PRI.mid;
-    var statusMap = { wait: '응답 대기', approve: '승인 대기', done: '완료', work: '작업 중' };
+    var statusMap = { wait: '대기', approve: '확인 대기', done: '완료', work: '작업 중' };
     var h = '<div class="kcard" draggable="true" data-card="' + c.id + '" tabindex="0" role="button" aria-label="카드: ' + esc(c.title) + '">';
     h += '<div class="kcard-top"><span class="pri ' + p.cls + '">' + p.label + '</span>' +
       '<span class="grip">' + ic('grip', 14) + '</span>' +
       '<button class="kmore" data-act="card-menu" data-id="' + c.id + '" aria-label="카드 메뉴">' + ic('more', 15) + '</button></div>';
-    h += '<div class="kc-title">' + esc(c.title) + '</div>';
-    if (c.desc) h += '<div class="kc-desc">' + esc(c.desc) + '</div>';
+    h += '<div class="kc-title">' + esc(lv(c.title)) + '</div>';
+    if (c.desc) h += '<div class="kc-desc">' + esc(lv(c.desc)) + '</div>';
     if (c.tag || c.due) {
       h += '<div class="kc-meta">';
-      if (c.tag) h += '<div class="r">' + ic('tag', 12) + esc(c.tag) + '</div>';
+      if (c.tag) h += '<div class="r">' + ic('tag', 12) + esc(lv(c.tag)) + '</div>';
       if (c.due) h += '<div class="r">' + ic('cal', 12) + esc(c.due) + '</div>';
       h += '</div>';
     }
     if (c.roomId) {
       var linked = room(c.roomId);
       if (linked) {
-        h += '<div class="kc-link">' + ic('link', 12) + '작업방 연결<span style="margin-left:auto;color:#9a9cad">' + esc(linked.title) + '</span></div>';
+        h += '<div class="kc-link">' + ic('link', 12) + '작업방 연결<span style="margin-left:auto;color:#9a9cad">' + esc(lv(linked.title)) + '</span></div>';
       } else {
         h += '<div class="kc-link">' + ic('link', 12) + '작업방 연결</div>';
       }
@@ -645,7 +843,7 @@
       '<button class="switch ' + (S.kanbanExternal ? 'on' : '') + '" data-act="ext-toggle" role="switch" aria-checked="' + (S.kanbanExternal ? 'true' : 'false') + '"><span class="track"></span>외부 요청만</button>' +
       '<label class="search">' + ic('search', 15) + '<input id="kbSearch" placeholder="업무 검색" value="' + esc(S.kanbanQuery || '') + '" aria-label="업무 검색"></label>' +
       '<button class="btn primary" data-act="new-card">' + ic('plus', 15) + '새 카드</button></div></div>';
-    h += '<div class="kb-sub">' + ic('info', 13) + '직접 관리하는 카드는 드래그로 이동합니다. 작업방과 연결된 카드는 진행 상태를 따라갑니다.</div>';
+    h += '<div class="kb-sub">' + ic('info', 13) + '카드는 드래그로 옮깁니다. 작업방과 연결된 카드는 담당과 진행 상태를 따릅니다. ' + srcHTML('src sm') + '</div>';
     h += '<div class="board" id="board">';
     PORTS.forEach(function (p) {
       var items = list.filter(function (c) { return c.col === p.key; });
@@ -675,7 +873,7 @@
     var h = '<div class="office"><div class="of-top">' +
       '<button class="of-menu" data-act="nav" aria-label="메뉴">' + ic('menu', 15) + '</button>' +
       '<div class="of-brand"><span class="bl">🏢</span>Pray Office</div>' +
-      '<span class="of-live"><i></i>운영 중</span><span class="of-seen" id="ofSeen">관측 방금 전</span>' +
+      '<span class="of-live"><i></i>운영 중</span><span class="of-src ' + SRC.mode + '" data-act="src">' + srcShort() + '</span><span class="of-seen" id="ofSeen">' + esc(srcText()) + '</span>' +
       '<div class="of-tools"><button class="of-refresh" data-act="of-refresh">새로고침</button>' +
       '<button class="of-dots" data-act="of-more" aria-label="더보기">' + ic('more', 18) + '</button></div></div>';
 
@@ -684,29 +882,29 @@
       var on = fl.id === f.id;
       var tone = fl.tone === 'pay' ? 'hot' : fl.tone === 'cool' ? 'cool' : '';
       h += '<button class="floor ' + (on ? 'on' : '') + '" data-floor="' + fl.id + '">' +
-        '<span class="fl">' + fl.code + '</span><span class="fm"><span class="ft">' + esc(fl.name) + '</span>' +
-        '<span class="fb ' + tone + '">' + esc(fl.badge) + '</span></span></button>';
+        '<span class="fl">' + fl.code + '</span><span class="fm"><span class="ft">' + esc(lv(fl.name)) + '</span>' +
+        '<span class="fb ' + tone + '">' + esc(lv(fl.badge)) + '</span></span></button>';
     });
     h += '</div>';
 
     h += '<div class="of-main"><div class="of-head"><div>' +
       '<div class="of-crumb">' + f.code + ' · ' + f.en + '</div>' +
-      '<h1 class="of-h1">' + f.code + ' ' + esc(f.name) + '</h1>' +
-      '<p class="of-desc">' + esc(f.desc) + '</p></div>' +
+      '<h1 class="of-h1">' + f.code + ' ' + esc(lv(f.name)) + '</h1>' +
+      '<p class="of-desc">' + esc(lv(f.desc)) + '</p></div>' +
       '<div class="of-pills">' +
       '<button class="pill ' + (S.officeMode === 'night' ? 'night' : 'live') + '" data-act="of-mode">' +
       (S.officeMode === 'night' ? '🌙 야경' : '☀️ 주간') + '</button>' +
-      '<span class="pill count">' + esc(f.badge) + '</span></div></div>';
+      '<span class="pill count">' + esc(lv(f.badge)) + '</span></div></div>';
 
     h += '<div class="scene-wrap">' +
       '<div class="floaters">' +
       '<div class="fl-card"><div class="fl-h"><i class="d"></i>DONE 최근 처리한 일</div>' +
       (f.done.length ? f.done.map(function (d) {
-        return '<div class="fl-row done"><span class="fl-t">' + esc(d.t) + '</span><span class="fl-m">' + esc(d.m) + '</span></div>';
+        return '<div class="fl-row done"><span class="fl-t">' + esc(lv(d.t)) + '</span><span class="fl-m">' + esc(lv(d.m)) + '</span></div>';
       }).join('') : '<div class="fl-empty">최근 처리한 일이 없습니다</div>') + '</div>' +
       '<div class="fl-card"><div class="fl-h"><i class="l"></i>LIVE 실행·예정</div>' +
       (f.live.length ? f.live.map(function (d) {
-        return '<div class="fl-row"><span class="fl-t">' + esc(d.t) + '</span><span class="fl-m">' + esc(d.m) + '</span></div>';
+        return '<div class="fl-row"><span class="fl-t">' + esc(lv(d.t)) + '</span><span class="fl-m">' + esc(lv(d.m)) + '</span></div>';
       }).join('') : '<div class="fl-empty">예정된 실행이 없습니다</div>') + '</div>' +
       '</div>' +
       (window.AOScene ? window.AOScene.render(f.id, S.officeMode) : '') +
@@ -719,9 +917,9 @@
       '<div class="ag-list">' + openItems.map(function (a) {
         return '<button class="ag-item ' + (a.done ? 'done' : '') + '" data-act="agenda" data-agid="' + a.id + '">' +
           '<span class="cb">' + (a.done ? ic('check', 10) : '') + '</span>' +
-          '<span style="min-width:0"><span class="at">' + esc(a.title) + '</span>' +
-          '<span class="am"><span class="tag ' + a.tone + '">' + esc(a.tag) + '</span>' +
-          (a.due ? '<span class="ag-due">' + esc(a.due) + '</span>' : '') + '</span></span></button>';
+          '<span style="min-width:0"><span class="at">' + esc(lv(a.title)) + '</span>' +
+          '<span class="am"><span class="tag ' + a.tone + '">' + esc(lv(a.tag)) + '</span>' +
+          (a.due ? '<span class="ag-due">' + esc(lv(a.due)) + '</span>' : '') + '</span></span></button>';
       }).join('') + '</div></div>';
 
     h += '</div></div></div>';
@@ -732,14 +930,14 @@
   function inboxHTML() {
     var h = '<div class="vp"><div class="vp-head"><div class="vp-title">Inbox <span class="n">' + S.inbox.filter(function (i) { return !i.done; }).length + '</span></div>' +
       '<div class="vp-tools"><button class="btn" data-act="inbox-all">모두 확인</button></div></div>' +
-      '<div class="vp-sub">에이전트가 준비한 요청과 답변 대기가 여기에 모입니다.</div><div class="vp-body">';
+      '<div class="vp-sub">에이전트가 확인을 기다리는 항목입니다. ' + srcHTML('src sm') + '</div><div class="vp-body">';
     if (!S.inbox.length) h += emptyHTML('inbox', '수신함이 비어 있어요', '새 요청이 오면 여기에 쌓입니다.');
     S.inbox.forEach(function (i) {
       var r = room(i.roomId);
       h += '<button class="row-card" data-act="inbox-open" data-id="' + i.id + '">' +
         '<span class="row-ic ' + (i.done ? 'green' : 'amber') + '">' + ic(i.done ? 'checkc' : 'inbox', 17) + '</span>' +
-        '<span class="row-main"><span class="row-t">' + esc(i.title) + '</span><span class="row-d">' + esc(i.desc) + '</span>' +
-        '<span class="row-m">' + esc(i.t) + (r ? ' · ' + esc(r.title) : '') + '</span></span>' +
+        '<span class="row-main"><span class="row-t">' + esc(lv(i.title)) + '</span><span class="row-d">' + esc(lv(i.desc)) + '</span>' +
+        '<span class="row-m">' + esc(i.t) + (r ? ' · ' + esc(lv(r.title)) : '') + '</span></span>' +
         '<span class="row-side">' + (i.done ? '<span class="chip done">확인함</span>' : '<span class="chip wait">대기</span>') + '</span></button>';
     });
     return h + '</div></div>';
@@ -748,12 +946,12 @@
   function roomsHTML() {
     var h = '<div class="vp"><div class="vp-head"><div class="vp-title">모든 작업방 <span class="n">' + S.rooms.length + '</span></div>' +
       '<div class="vp-tools"><button class="btn primary" data-act="new-room">' + ic('plus', 15) + '새 작업방</button></div></div>' +
-      '<div class="vp-sub">작업방을 열면 네 단계 에이전트 파이프라인과 대화가 이어집니다.</div><div class="vp-body"><div class="rooms-grid">';
+      '<div class="vp-sub">작업방마다 담당 에이전트와 실제 진행 상태를 봅니다. ' + srcHTML('src sm') + '</div><div class="vp-body"><div class="rooms-grid">';
     S.rooms.forEach(function (r) {
       h += '<button class="room-card" data-room="' + r.id + '">' +
-        '<span class="rc-top"><span class="rc-title">' + esc(r.title) + '</span>' +
+        '<span class="rc-top"><span class="rc-title">' + esc(lv(r.title)) + '</span>' +
         '<span style="margin-left:auto">' + statusChip(r.status) + '</span></span>' +
-        '<span class="rc-desc">' + esc(r.desc) + '</span>' +
+        '<span class="rc-desc">' + esc(lv(r.desc)) + '</span>' +
         '<span class="rc-pipe">';
       STAGES.forEach(function (s, i) {
         h += '<span class="rc-node ' + (r.stage === i + 1 ? 'on' : r.stage > i + 1 ? 'done' : '') + '">' + charSVG(s.key, 17) + '</span>';
@@ -769,18 +967,18 @@
   function approvalsHTML() {
     var open = S.approvals.filter(function (a) { return !a.done; });
     var h = '<div class="vp"><div class="vp-head"><div class="vp-title">승인함 <span class="n">' + open.length + '</span></div></div>' +
-      '<div class="vp-sub">에이전트가 올린 결과를 승인하면 다음 단계로 넘어가고 카드가 완료로 이동합니다.</div><div class="vp-body">';
+      '<div class="vp-sub">에이전트가 올린 확인 요청입니다. 확인하면 카드가 완료로 이동하고, 실제 처리는 줴줴이야 채팅에서 이어집니다. ' + srcHTML('src sm') + '</div><div class="vp-body">';
     if (!S.approvals.length) h += emptyHTML('checkc', '승인할 항목이 없어요', '에이전트가 결과를 올리면 여기에 표시됩니다.');
     S.approvals.forEach(function (a) {
       var r = room(a.roomId);
       h += '<div class="row-card" style="align-items:flex-start">' +
         '<span class="row-ic ' + (a.done ? 'green' : 'amber') + '">' + ic('checkc', 17) + '</span>' +
-        '<span class="row-main"><span class="row-t">' + esc(a.title) + '</span><span class="row-d">' + esc(a.desc) + '</span>' +
-        '<span class="row-m">' + (AGENTS[a.by] ? AGENTS[a.by].name : a.by) + ' · ' + esc(a.t) + (r ? ' · ' + esc(r.title) : '') + '</span></span>' +
+        '<span class="row-main"><span class="row-t">' + esc(lv(a.title)) + '</span><span class="row-d">' + esc(lv(a.desc)) + '</span>' +
+        '<span class="row-m">' + (AGENTS[a.by] ? AGENTS[a.by].name : a.by) + ' · ' + esc(a.t) + (r ? ' · ' + esc(lv(r.title)) : '') + '</span></span>' +
         '<span class="row-side" style="flex-direction:column;align-items:flex-end;gap:6px">' +
         (a.done ? '<span class="chip done">승인 완료</span>'
-          : '<button class="btn sm primary" data-act="approve" data-id="' + a.id + '">승인</button>' +
-          '<button class="btn sm" data-act="reject" data-id="' + a.id + '">보류</button>') +
+          : '<button class="btn sm primary" data-act="approve" data-id="' + a.id + '">확인</button>' +
+          '<button class="btn sm" data-act="reject" data-id="' + a.id + '">나중에</button>') +
         '</span></div>';
     });
     return h + '</div></div>';
@@ -788,7 +986,7 @@
 
   function agentsHTML() {
     var h = '<div class="vp"><div class="vp-head"><div class="vp-title">에이전트</div></div>' +
-      '<div class="vp-sub">작업방마다 네 단계로 이어서 일합니다. 각 단계는 파일과 MCP로 결과를 넘깁니다.</div><div class="vp-body"><div class="agents-grid">';
+      '<div class="vp-sub">지금 함께 일하는 담당입니다. 실제 처리는 줴줴이야 채팅을 거칩니다.</div><div class="vp-body"><div class="agents-grid">';
     Object.keys(AGENTS).forEach(function (k) {
       var a = AGENTS[k];
       var doing = S.rooms.filter(function (r) { return r.agent === k && r.status !== '완료'; }).length;
@@ -798,7 +996,7 @@
         '<span style="margin-left:auto"><button class="btn sm" data-act="agent-open" data-agent="' + k + '">보기</button></span></div>' +
         '<div class="agent-bio">' + a.bio + '</div>' +
         '<div class="agent-stats"><span class="stat">진행 <b>' + doing + '</b></span><span class="stat">완료 <b>' + done + '</b></span>' +
-        '<span class="stat">단계 <b>' + (STAGES.map(function (s) { return s.key; }).indexOf(k) + 1) + '/4</b></span></div></div>';
+        '<span class="stat">역할 <b>' + esc(a.role) + '</b></span></div></div>';
     });
     return h + '</div></div></div>';
   }
@@ -813,7 +1011,7 @@
       var nm = m.from === 'admin' ? '관리자' : (AGENTS[m.from] ? AGENTS[m.from].name : m.from);
       return '<div class="chan-msg"><span class="chan-av">' + esc(nm.slice(0, 1)) + '</span>' +
         '<span class="msg-body"><span class="msg-head"><span class="msg-from">' + esc(nm) + '</span><span class="msg-time">' + esc(m.t) + '</span></span>' +
-        '<span class="msg-text">' + esc(m.text) + '</span></span></div>';
+        '<span class="msg-text">' + esc(lv(m.text)) + '</span></span></div>';
     }).join('') + '</div>';
     h += '<div class="composer-wrap"><div class="composer">' +
       '<textarea class="cin" id="chanIn" rows="1" placeholder="#' + name + '에 메시지 보내기" aria-label="메시지"></textarea>' +
@@ -843,6 +1041,9 @@
   function render() {
     var app = $('#app');
     if (!app) return;
+    var draft = '';
+    var cur = $('#cin');
+    if (cur) draft = cur.value;
     app.className = 'app' + (S.navOpen ? ' nav-open' : '');
     app.setAttribute('data-current', S.view);
     app.innerHTML = sidebarHTML() + '<div class="main">' + mobileTopHTML() + '<div class="content">' + viewHTML() + '</div></div>' + tabbarHTML();
@@ -858,6 +1059,10 @@
       if (f) requestAnimationFrame(function () { f.scrollTop = f.scrollHeight; });
     }
     bindInputs();
+    if (draft) {
+      var ta2 = $('#cin');
+      if (ta2) { ta2.value = draft; ta2.style.height = 'auto'; ta2.style.height = Math.min(ta2.scrollHeight, 132) + 'px'; var b2 = $('#sendBtn'); if (b2) b2.classList.add('on'); }
+    }
     save();
   }
 
@@ -936,32 +1141,12 @@
     var r = curRoom();
     var to = S.mentionTo || 'dots';
     r.messages.push({ id: uid('m'), from: 'user', to: to === 'all' ? 'admin' : to, text: text, t: tNow() });
-    var label = to === 'all' ? '전체' : AGENTS[to].name;
-    addActivity(r, '관리자가 ' + label + '에게 메시지를 보냈습니다.', 'acc');
-    if (to !== 'all') { r.agent = to; r.status = '응답 대기'; r.notes = '요청을 전달했습니다. ' + AGENTS[to].name + '가 확인하면 파일이나 MCP로 답합니다.'; }
-    else { r.status = '진행 중'; r.notes = '네 에이전트가 함께 확인 중입니다. 결과는 결과물 탭에 모입니다.'; }
-    // 연결 카드 상태 동기화
-    syncCards(r);
+    addActivity(r, '메모를 남겼습니다. 실제 처리는 줴줴이야 채팅에서 이어집니다.', 'acc');
+    r.handoff = { text: text, at: tNow(), to: to };
+    saveHandoff(r, text, to);
+    ta.value = '';
+    ta.style.height = 'auto';
     render();
-    // 에이전트 응답 시뮬레이션
-    var roomId = r.id, target = to;
-    setTimeout(function () {
-      var rr = room(roomId);
-      if (!rr || rr.status === '중단') return;
-      var reply = target === 'all'
-        ? '네 명 모두 확인했습니다. Dots가 정리해서 다음 단계로 넘기겠습니다.'
-        : {
-          dots: '요청 확인했습니다. 초안 구조부터 잡고, 근거 자료는 Muse에게 넘길게요.',
-          muse: '관련 사례 3건과 톤 참고자료를 정리해서 올렸습니다. 검토 단계에서 확인해 주세요.',
-          grok: '문구에서 위험한 표현 두 군데를 찾았습니다. 수정 제안을 카드에 남겼습니다.',
-          pickle: '최종본을 결과물 탭에 올렸습니다. 승인해 주시면 전달 단계로 넘어갑니다.'
-        }[target] || '확인했습니다.';
-      rr.messages.push({ id: uid('m'), from: target === 'all' ? 'dots' : target, to: 'admin', text: reply, t: tNow() });
-      addActivity(rr, (target === 'all' ? 'Dots' : AGENTS[target].name) + '가 답변을 남겼습니다.', '');
-      rr.status = '진행 중';
-      rr.notes = target === 'all' ? '네 에이전트가 함께 작업 중입니다.' : AGENTS[target].name + '가 작업 중입니다. 결과가 오면 자동으로 반영합니다.';
-      if (S.view === 'room' && S.roomId === roomId) render(); else save();
-    }, 1200);
   }
 
   function sendChannel(key) {
@@ -1002,12 +1187,12 @@
   function newRoomModal() {
     openModal(mHead('새 작업방') +
       '<div class="m-body">' +
-      '<div class="field"><label for="nrTitle">작업방 이름</label><input id="nrTitle" placeholder="예: 12월 파트너 행사 안내문" /></div>' +
+      '<div class="field"><label for="nrTitle">작업방 이름</label><input id="nrTitle" placeholder="예: 1월 크몽 견적 정리" /></div>' +
       '<div class="field"><label for="nrDesc">요청 내용</label><textarea id="nrDesc" placeholder="담당 에이전트에게 전달할 요청을 적어 주세요."></textarea></div>' +
-      '<div class="field"><label for="nrAgent">시작 에이전트</label><select id="nrAgent">' +
-      STAGES.map(function (s) { return '<option value="' + s.key + '">' + AGENTS[s.key].name + ' · ' + s.name + '</option>'; }).join('') +
+      '<div class="field"><label for="nrAgent">담당 에이전트</label><select id="nrAgent">' +
+      STAGES.map(function (s) { return '<option value="' + s.key + '">' + AGENTS[s.key].name + ' · ' + AGENTS[s.key].role + '</option>'; }).join('') +
       '</select></div>' +
-      '<div class="m-note">작업방은 네 단계(기획·리서치·검토·최종 정리)로 이어집니다. 만든 뒤 대화로 세부 내용을 조정할 수 있어요.</div>' +
+      '<div class="m-note">작업방에 남긴 메모는 이 앱에 저장됩니다. 실제 처리는 줴줴이야 채팅에서 이어집니다.</div>' +
       '</div><div class="m-foot"><button class="btn" data-act="modal-close">취소</button><button class="btn primary" data-act="create-room">작업방 만들기</button></div>');
   }
   function createRoom() {
@@ -1016,10 +1201,10 @@
     var agent = ($('#nrAgent') || {}).value || 'dots';
     if (!title.trim()) { toast('작업방 이름을 입력해 주세요'); return; }
     var r = {
-      id: uid('r'), title: title.trim(), tone: 't-blue', status: '응답 대기', stage: 1, agent: agent,
+      id: uid('r'), title: title.trim(), tone: 't-blue', status: '진행 중', stage: 1, agent: agent,
       desc: desc.trim() || '새 작업방이 만들어졌습니다.',
-      approve: '단계마다 승인', deliver: '파일 · MCP',
-      notes: '수신함에 요청을 준비했습니다. 담당 에이전트가 파일이나 MCP로 답하면 자동으로 반영합니다.',
+      approve: '확인 후 진행', deliver: '채팅 · 시트',
+      notes: '남긴 메모는 앱에 저장됩니다. 실제 처리는 줴줴이야 채팅에서 이어집니다.',
       messages: [], activity: [{ t: tNow(), text: '작업방을 만들었습니다.', kind: 'acc' }],
       deliverables: []
     };
@@ -1028,7 +1213,6 @@
       r.activity.push({ t: tNow(), text: AGENTS[agent].name + '에게 요청을 보냈습니다.', kind: '' });
     }
     S.rooms.unshift(r);
-    S.inbox.unshift({ id: uid('ib'), roomId: r.id, agent: agent, title: AGENTS[agent].name + ' 응답 대기 · ' + r.title, desc: '새 작업방이 만들어졌습니다. 답변을 등록하면 다음 단계로 넘어갑니다.', t: tNow(), done: false });
     S.roomId = r.id; S.view = 'room'; S.roomTab = 'talk';
     closeModal(); render(); toast('작업방을 만들었어요');
   }
@@ -1048,7 +1232,7 @@
       '<div class="field"><label>상태</label><div class="seg" id="cdCol">' +
       PORTS.map(function (p) { return '<button type="button" data-pcol="' + p.key + '" class="' + (c.col === p.key ? 'on' : '') + '">' + p.name + '</button>'; }).join('') +
       '</div></div></div>' +
-      '<div class="field-row"><div class="field"><label for="cdTag">프로젝트</label><input id="cdTag" value="' + esc(c.tag) + '" placeholder="예: 콘텐츠 캘린더" /></div>' +
+      '<div class="field-row"><div class="field"><label for="cdTag">프로젝트</label><input id="cdTag" value="' + esc(c.tag) + '" placeholder="예: 생활비 정산" /></div>' +
       '<div class="field"><label for="cdDue">마감일</label><input id="cdDue" type="date" value="' + esc(c.due) + '" /></div></div>' +
       '<div class="field"><label for="cdRoom">작업방 연결</label><select id="cdRoom"><option value="">연결 안 함</option>' +
       S.rooms.map(function (r) { return '<option value="' + r.id + '" ' + (c.roomId === r.id ? 'selected' : '') + '>' + esc(r.title) + '</option>'; }).join('') +
@@ -1103,43 +1287,6 @@
     closeModal(); render();
   }
 
-  function answerModal() {
-    var r = curRoom();
-    var agent = AGENTS[r.agent || 'dots'];
-    openModal(mHead('요청 확인 · 답변 등록') +
-      '<div class="m-body">' +
-      '<div class="m-note" style="color:#b9bacb">' + agent.name + ' · ' + agent.role + ' 단계의 답변을 등록합니다. 등록하면 다음 단계로 넘어갑니다.</div>' +
-      '<div class="field"><label for="anText">답변 내용</label><textarea id="anText" placeholder="에이전트가 준 결과나 요청문을 붙여 넣어 주세요.">' + esc(r.title) + ' 진행 결과를 정리했습니다. 파일은 결과물 탭에 첨부했습니다.</textarea></div>' +
-      '<div class="field"><label for="anFile">첨부 파일 이름</label><input id="anFile" placeholder="예: partner_notice_v1.md" value="' + esc(r.title) + '_v1.md" /></div>' +
-      '</div><div class="m-foot"><button class="btn" data-act="modal-close">취소</button><button class="btn primary" data-act="answer-submit">답변 등록</button></div>');
-  }
-  function submitAnswer() {
-    var r = curRoom();
-    var text = ($('#anText') || {}).value || '';
-    var file = ($('#anFile') || {}).value || '';
-    if (!text.trim()) { toast('답변 내용을 입력해 주세요'); return; }
-    var agentKey = r.agent || 'dots';
-    r.messages.push({ id: uid('m'), from: agentKey, to: 'admin', text: text.trim(), t: tNow() });
-    addActivity(r, AGENTS[agentKey].name + '의 답변을 등록했습니다.', 'acc');
-    r.deliverables = r.deliverables || [];
-    r.deliverables.push({ id: uid('d'), name: file || (r.title + ' 결과'), meta: AGENTS[agentKey].name + ' · ' + tNow(), badge: '완료' });
-    if (r.stage < 4) {
-      r.stage += 1;
-      r.agent = STAGES[r.stage - 1].key;
-      r.status = r.stage === 4 ? '진행 중' : '진행 중';
-      r.notes = AGENTS[r.agent].name + ' 단계로 넘어갑니다. 결과가 오면 자동으로 반영합니다.';
-      addActivity(r, STAGES[r.stage - 1].name + ' 단계로 넘어갔습니다.', '');
-    } else {
-      r.status = '완료';
-      r.notes = 'Pickle이 결과물을 정리했습니다. 작업방이 완료 상태입니다.';
-      addActivity(r, '작업방을 완료했습니다.', 'acc');
-      S.cards.forEach(function (c) { if (c.roomId === r.id) { c.col = 'done'; c.status = 'done'; } });
-    }
-    S.inbox.forEach(function (i) { if (i.roomId === r.id) i.done = true; });
-    syncCards(r);
-    closeModal(); render(); toast('답변을 등록했어요 · ' + r.stage + '/4 단계');
-  }
-
   function stopModal() {
     openModal(mHead('작업 중단') +
       '<div class="m-body"><div class="m-note">지금 중단하면 이 작업방의 대화와 결과물은 그대로 남고, 진행만 멈춥니다. 언제든 다시 시작할 수 있어요.</div></div>' +
@@ -1168,11 +1315,11 @@
       '<div class="m-body">' +
       '<div class="field"><label for="rmTitle">이름</label><input id="rmTitle" value="' + esc(r.title) + '" /></div>' +
       '<div class="field"><label>승인 방식</label><div class="seg" id="rmApprove">' +
-      ['단계마다 승인', '마지막에 승인', '승인 없이 진행'].map(function (x) {
+      ['확인 후 진행', '자동 진행', '직접 확인'].map(function (x) {
         return '<button type="button" data-ap="' + x + '" class="' + (r.approve === x ? 'on' : '') + '" style="font-size:10.5px">' + x + '</button>';
       }).join('') + '</div></div>' +
-      '<div class="field"><label>전달 방식</label><div class="seg" id="rmDeliver">' +
-      ['파일 · MCP', '파일만', 'MCP만'].map(function (x) {
+      '<div class="field"><label>기록 방식</label><div class="seg" id="rmDeliver">' +
+      ['채팅 · 시트', '시트', '채팅'].map(function (x) {
         return '<button type="button" data-dl="' + x + '" class="' + (r.deliver === x ? 'on' : '') + '">' + x + '</button>';
       }).join('') + '</div></div>' +
       '<div class="m-note">작업방 이름과 승인·전달 방식을 바꿀 수 있어요.</div></div>' +
@@ -1239,10 +1386,9 @@
     var r = curRoom();
     r.stage = n;
     r.agent = STAGES[n - 1].key;
-    r.status = n === 4 ? '진행 중' : '진행 중';
-    r.notes = AGENTS[r.agent].name + ' 단계로 이동했습니다. 결과가 오면 자동으로 반영합니다.';
-    addActivity(r, STAGES[n - 1].name + ' 단계로 이동했습니다.', '');
-    closeModal(); render(); toast(STAGES[n - 1].name + ' 단계로 이동');
+    r.notes = AGENTS[r.agent].name + '을 담당으로 지정했습니다. 남긴 메모는 저장되고 실제 처리는 줴줴이야 채팅에서 이어집니다.';
+    addActivity(r, '담당을 ' + AGENTS[r.agent].name + '로 바꿨습니다.', '');
+    closeModal(); render(); toast('담당을 ' + AGENTS[r.agent].name + '로 바꿨어요');
   }
 
   function handleAction(act, el, e) {
@@ -1268,14 +1414,13 @@
         syncCards(rr);
         closeModal(); render(); toast('작업을 중단했어요'); return true;
       }
-      case 'answer': answerModal(); return true;
-      case 'answer-submit': submitAnswer(); return true;
       case 'copy': {
         var r2 = curRoom();
-        var txt = '[' + r2.title + '] ' + (r2.desc || '') +
-          '\n단계: ' + r2.stage + '/4 · ' + STAGES[r2.stage - 1].name +
-          '\n담당: ' + AGENTS[r2.agent || 'dots'].name +
-          '\n승인: ' + (r2.approve || '단계마다 승인') + ' · 전달: ' + (r2.deliver || '파일 · MCP');
+        var txt = '[' + lv(r2.title) + '] ' + lv(r2.desc || '') +
+          '\n담당: ' + AGENTS[r2.agent || 'dots'].name + ' · ' + AGENTS[r2.agent || 'dots'].role +
+          '\n상태: ' + r2.status + ' · 확인: ' + (r2.approve || '확인 후 진행') +
+          '\n출처: ' + srcText() +
+          '\n메모: ' + lv(r2.notes || '');
         var copied = false;
         try {
           if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt); copied = true; }
@@ -1285,14 +1430,14 @@
           (copied ? '클립보드에 넣었어요. 복사가 안 되는 화면이라면 아래 내용을 길게 눌러 복사하세요.' : '아래 내용을 길게 눌러 복사한 뒤 에이전트 앱에 붙여넣으세요.') +
           '</div>' +
           '<div class="field"><textarea id="copyBox" readonly style="min-height:118px">' + esc(txt) + '</textarea></div>' +
-          '<div class="m-note">' + esc(r2.title) + ' · ' + r2.stage + '/4 ' + STAGES[r2.stage - 1].name + '</div></div>' +
+          '<div class="m-note">' + esc(lv(r2.title)) + ' · ' + esc(AGENTS[r2.agent || 'dots'].name) + ' · ' + esc(srcText()) + '</div></div>' +
           '<div class="m-foot"><button class="btn primary" data-act="modal-close">닫기</button></div>');
         return true;
       }
       case 'rtab': S.roomTab = el.getAttribute('data-tab'); render(); return true;
       case 'todeliv': S.roomTab = 'deliv'; render(); return true;
-      case 'ask-deliver': S.roomTab = 'talk'; S.mentionTo = 'pickle'; render(); setTimeout(function () { var ta = $('#cin'); if (ta) ta.focus(); }, 50); return true;
-      case 'open-deliver': toast('결과물을 열었어요 (미리보기)'); return true;
+      case 'ask-deliver': S.roomTab = 'talk'; S.mentionTo = 'dots'; render(); setTimeout(function () { var ta = $('#cin'); if (ta) ta.focus(); }, 50); return true;
+      case 'open-deliver': toast('결과물 이름과 상태만 기록돼 있어요. 내용은 채팅에서 확인해 주세요.'); return true;
       case 'rail': railModal(); return true;
       case 'mention-toggle': {
         var mm = $('#mentionMenu');
@@ -1353,8 +1498,10 @@
       case 'save-card': saveCard(id); return true;
       case 'hide-done': S.hideDone = !S.hideDone; render(); return true;
       case 'of-mode': S.officeMode = S.officeMode === 'night' ? 'day' : 'night'; render(); toast(S.officeMode === 'night' ? '야경으로 바꿨어요' : '주간으로 바꿨어요'); return true;
-      case 'of-refresh': render(); toast('현황을 새로고침했어요'); return true;
-      case 'of-more': toast('AI Office 설정은 준비 중이에요'); return true;
+      case 'of-refresh': pullLive(true); toast('시트에서 다시 읽는 중…'); return true;
+      case 'of-more': sourceModal(); return true;
+      case 'src': sourceModal(); return true;
+      case 'refresh': closeModal(); pullLive(true); toast('시트에서 다시 읽는 중…'); return true;
       case 'agenda': {
         var f = floorOf(S.floor);
         f.agenda.forEach(function (a) { if (a.id === el.getAttribute('data-agid')) a.done = !a.done; });
@@ -1375,25 +1522,25 @@
           var rl = room(ap.roomId);
           if (rl) {
             rl.status = '완료'; rl.stage = 4; rl.agent = 'pickle';
-            rl.notes = '승인했습니다. Pickle이 결과물을 최종 정리했습니다.';
+            rl.notes = '확인했습니다. 실제 처리는 줴줴이야 채팅에서 이어집니다.';
             rl.deliverables = rl.deliverables || [];
-            rl.deliverables.push({ id: uid('d'), name: rl.title + ' 결과물', meta: 'Pickle · ' + tNow(), badge: '완료' });
+            rl.deliverables.push({ id: uid('d'), name: lv(rl.title) + ' 확인 기록', meta: '줴줴이야 · ' + tNow(), badge: '확인' });
             addActivity(rl, '관리자가 승인해 작업방을 완료했습니다.', 'acc');
             syncCards(rl);
           }
         }
-        render(); toast('승인했어요'); return true;
+        render(); toast('확인했어요'); return true;
       }
       case 'reject': {
         var ap2 = S.approvals.filter(function (x) { return x.id === id; })[0];
         if (ap2) ap2.done = true;
-        render(); toast('보류했어요'); return true;
+        render(); toast('나중에 볼 항목으로 뒀어요'); return true;
       }
       case 'agent-open': agentModal(el.getAttribute('data-agent')); return true;
       case 'chan-send': sendChannel(el.getAttribute('data-chan')); return true;
       case 'chan-add': toast('새 채널은 준비 중이에요'); return true;
-      case 'profile': toast('관리자 · 내 Mac · 무료 플랜'); return true;
-      case 'window': toast('창을 전환했어요 (데모)'); return true;
+      case 'profile': toast('Pray L · 무료 플랜 · iPhone'); return true;
+      case 'window': toast('미니앱은 한 화면으로 열립니다'); return true;
       default: return false;
     }
   }
@@ -1464,5 +1611,13 @@
   });
 
   /* init */
+  if (window.initialData && applyLive(window.initialData)) {
+    SRC.mode = window.initialData.stale ? 'stale' : 'live';
+    SRC.at = hhmm(window.initialData.as_of);
+  }
   render();
+  pullLive(false);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) pullLive(true);
+  });
 })();
