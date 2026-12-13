@@ -411,7 +411,7 @@ svg{display:block}
 .kb-sub{display:flex;align-items:center;gap:7px;padding:12px 20px 14px;font-size:11.6px;color:#7f8194;flex:0 0 auto}
 .kb-sub svg{flex:0 0 13px;color:#636578}
 
-.board{flex:1;min-height:0;display:flex;gap:12px;padding:0 20px 18px;overflow-x:auto;align-items:flex-start}
+.board{flex:1;min-height:0;display:flex;gap:12px;padding:0 20px 18px;overflow-x:auto;align-items:stretch}
 .col{flex:1 1 0;min-width:236px;max-width:400px;display:flex;flex-direction:column;min-height:0;
   background:#0f1017;border:1px solid var(--line-soft);border-radius:14px;max-height:100%}
 .col-head{display:flex;align-items:center;gap:8px;padding:12px 12px 10px;flex:0 0 auto}
