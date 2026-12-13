@@ -622,7 +622,7 @@ svg{display:block}
 .empty span{font-size:11.8px}
 
 /* rooms grid */
-.rooms-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(286px,1fr));gap:12px}
+.rooms-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(286px,1fr));gap:12px}
 .room-card{padding:15px;border-radius:14px;background:linear-gradient(180deg,#171822,#131420);
   border:1px solid #23242f;text-align:left;display:flex;flex-direction:column;gap:10px;
   transition:transform .14s,box-shadow .16s,border-color .16s}
@@ -643,15 +643,15 @@ svg{display:block}
 .rc-foot .right{margin-left:auto;display:flex;align-items:center;gap:6px}
 
 /* agents */
-.agents-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(246px,1fr));gap:12px}
+.agents-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(246px,1fr));gap:12px}
 .agent-card{padding:16px;border-radius:14px;background:linear-gradient(180deg,#171822,#131420);
   border:1px solid #23242f;display:flex;flex-direction:column;gap:10px}
 .agent-top{display:flex;align-items:center;gap:11px}
 .agent-av{width:46px;height:46px;flex:0 0 46px;border-radius:99px;display:grid;place-items:center;overflow:hidden;
   background:radial-gradient(circle at 38% 30%,#2b2d3d,#171824);border:1px solid rgba(255,255,255,.08)}
 .agent-av svg{width:40px;height:40px}
-.agent-name{font-size:14px;font-weight:750;color:#f0f0f7}
-.agent-role{font-size:11px;color:#8b8d9f;font-weight:650;margin-top:1px}
+.agent-name{display:block;font-size:14px;font-weight:750;color:#f0f0f7}
+.agent-role{display:block;font-size:11px;color:#8b8d9f;font-weight:650;margin-top:1px}
 .agent-bio{font-size:11.8px;color:#9698aa;line-height:1.6}
 .agent-stats{display:flex;gap:7px;flex-wrap:wrap;margin-top:2px}
 .stat{font-size:10.2px;font-weight:700;color:#a7a9ba;background:#1d1e28;border:1px solid #262733;padding:3px 7px;border-radius:6px}
