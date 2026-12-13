@@ -47,7 +47,7 @@
 }
 
 *,*::before,*::after{box-sizing:border-box}
-html,body{margin:0;padding:0}
+html,body{margin:0;padding:0;height:100%}
 html{-webkit-text-size-adjust:100%}
 body{
   background:var(--bg);
@@ -78,8 +78,7 @@ svg{display:block}
 /* =========================================================
    APP SHELL
    ========================================================= */
-#root{height:100vh;height:100dvh}
-.app{display:flex;height:100%;overflow:hidden;background:var(--bg)}
+.app{display:flex;height:100vh;height:100dvh;overflow:hidden;background:var(--bg)}
 
 /* ---------------- Sidebar ---------------- */
 .sb{
@@ -218,7 +217,7 @@ svg{display:block}
 
 /* pipeline */
 .pipeline{
-  position:relative;display:flex;align-items:flex-start;gap:0;
+  position:relative;display:flex;align-items:flex-start;gap:0;max-width:900px;
   padding:14px 22px 22px;flex:0 0 auto;
   border-bottom:1px solid var(--line-soft);
   background:
