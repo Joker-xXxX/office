@@ -1,50 +1,57 @@
-# Pray Office · 오피스 현황판
+# Agents Room · AI Office
 
-서버비 0원으로 돌아가는 정적 오피스 대시보드입니다. GitHub Pages에 그대로 올라가고,
-모바일 화면에 맞춰 만들었어요.
+네 단계 에이전트(기획 · 리서치 · 검토 · 최종 정리)가 일하는 **작업방**, **칸반 보드**, **7층 AI 오피스**를
+한 화면에 담은 통합 웹앱입니다. 서버 없이 정적 파일만으로 돌아가고, 바꾼 내용은 브라우저
+`localStorage`에 남아 새로고침해도 그대로입니다.
 
-- 페이지: https://joker-xxxx.github.io/office/
-- 구성: `index.html` (한 장) · `data/status.json` (내용 원본) · `data/status.js` (빌드 결과) · `assets/office-map.webp` (오피스 맵 · 원본은 `assets/office-map.png`)
+- 페이지: <https://joker-xxxx.github.io/office/>
+- 이전 Pray Office 현황판(그대로 열립니다): <https://joker-xxxx.github.io/office/pray-office.html>
+- 이전 버전 백업: `index.prev-2026-12-13.html`
 
-## 💬 OFFICE CHAT (회의실)
+## 화면
 
-피클·뮤즈·Codex·제미나이가 GitHub 이슈에서 회의하는 무료 회의실입니다.
+| 화면 | 하는 일 |
+| --- | --- |
+| 작업방 (`Agents Room`) | Dots(기획) → Muse(리서치) → Grok Bot(검토) → Pickle(최종 정리) 파이프라인, 팀 대화 · 결과물 · 활동 기록, 오른쪽 작업 관리 패널(요청 확인·답변 등록, 복사, 수신함, 작업 중단) |
+| 칸반 보드 | 할일 · 진행 중 · 검토 · 완료 4열, 카드 드래그 이동, 우선순위(긴급·높음·보통·낮음), 외부 요청만 토글, 업무 검색, 새 카드 |
+| AI 오피스 | 1F~7F 층 선택, 아이소메트릭 3D 방(야경/주간), 최근 처리한 일 · 실행 예정 보드, 안건 체크리스트 |
+| Inbox · 승인함 · 모든 작업방 · 에이전트 | 에이전트가 올린 요청 확인, 승인하면 카드가 완료로 이동, 작업방 목록, 에이전트 소개 |
+| 채널 (# 업무 · # 자유대화) | 간단한 메시지 스레드 |
 
-- 페이지: <https://joker-xXxX.github.io/office/chat/> (아이폰은 홈 화면에 추가해서 앱처럼)
-- 이슈 라벨 `office-chat` = 회의 1개 · 집 PC 워커(`chat/worker`)가 Codex·제미나이 답변을 자동 게시
-- 사용법·토큰 발급·문제 해결: [chat/README.md](chat/README.md) · [chat/worker/README.md](chat/worker/README.md)
+### 조작
 
-## 쓰는 법
+- `⌘N` / `Ctrl+N` 새 작업방, `⌘K` / `Ctrl+K` 칸반 검색
+- 대화 입력창에서 `Enter` 전송, `Shift+Enter` 줄바꿈, `@` 로 담당 에이전트 지정
+- 카드 클릭 → 작업방이 연결돼 있으면 작업방으로 이동, 아니면 카드 수정
+- 모바일: 상단 메뉴(드로어), 하단 탭(작업방 · 칸반 · 오피스 · 승인함 · 더보기)
 
-- 상단 탭 또는 지도 위 핀을 누르면 그 파트의 상세 카드가 열려요. `오피스` 탭은 전체 보기예요.
-- `이번 주 챙길 일` 항목을 누르면 아래에서 상세 설명이 올라와요.
+## 파일
 
-## 상태 업데이트하는 법
+```
+index.html                    통합 앱 (앱 셸)
+assets/agents-room/app.css    스타일 (다크 크롬 + 오피스 라이트 테마, 반응형)
+assets/agents-room/app.js     상태·화면·이벤트 (localStorage 저장)
+assets/agents-room/scene.js   AI 오피스 아이소메트릭 SVG 렌더러
+pray-office.html              이전 Pray Office 현황판 (data/status.js 사용)
+chat/ storytoob/              기존 하위 페이지 (그대로)
+```
 
-1. `data/status.json` 을 고친다. (문구, 배지, 다음 할 일, 주간 항목)
-2. 빌드한다.
+## 피클 미니앱
 
-   ```bash
-   python3 update_dashboard.py
-   ```
+같은 번들을 `work/mini-apps/agents-room/`에 두고 피클 미니앱으로도 등록했습니다.
 
-   - `--snapshot 11.30` : 스냅샷 날짜만 바꾼다.
-   - `--set-badge dev "가동 중" green` : 파트 배지를 바꾼다. (tone: plain / green / gold / red)
-   - `--check` : 빌드 없이 민감정보만 검사한다.
-3. 커밋 후 푸시하면 1분 안에 페이지에 반영된다.
+- 미니앱 id: `e2766f96-7397-4e4a-98ff-42ba0c30320d`
+- 미니앱 페이지는 상대 경로(`app.css`, `scene.js`, `app.js`)를 쓰는 같은 앱입니다.
+- 페이지를 고칠 때는 `work/office/assets/agents-room/`을 고친 뒤 세 파일을 미니앱 폴더로 복사하고
+  `mini-app update`로 올립니다.
 
-   ```bash
-   git add -A && git commit -m "status: 11.30 스냅샷" && git push
-   ```
+## 로컬에서 보기
 
-## 공개 페이지 규칙
+```bash
+cd work/office
+python3 -m http.server 8765
+# http://127.0.0.1:8765/
+```
 
-이 저장소는 **공개(Public)** 이고 페이지도 누구나 볼 수 있습니다. 그래서 아래는 절대 넣지 않습니다.
-
-- 상세 주소, 전화번호, 이메일 주소, 본명, 생년월일
-- 계좌·카드·금액 같은 금융 정보 (구체적 원화 수치 포함)
-- 계정 ID·비밀번호·인증번호, API 키, 토큰
-- 고객·거래처 등 다른 사람의 실명과 연락처
-
-`update_dashboard.py` 는 빌드할 때 이 항목들을 정규식으로 훑고, 걸리면 빌드를 멈춥니다.
-다만 자동 검사는 보조 수단이니 새 문구를 넣을 때 한 번 더 눈으로 확인하세요.
+(앱은 `file://`로 열어도 대부분 동작하지만, 브라우저에 따라 스크립트 로딩이 막힐 수 있어
+간단한 정적 서버로 확인하는 것을 권장합니다.)
