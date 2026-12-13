@@ -285,7 +285,7 @@
       { id: 'c-dup', title: '10/29 78,680원 중복 확인', desc: '다이소·이마트 78,680원이 다이소 49,000 + 이마트 38,500과 겹치는지 확인이 필요합니다.', priority: 'mid', col: 'todo', roomId: 'r-living', tag: '생활비 정산', due: '', agent: 'pickle', status: 'wait', external: true },
       { id: 'c-herin', title: '해린봇 집 PC 반영 · 실방 확인', desc: '69a7327을 집 PC에 .업데이트하고 run_forever.bat 재실행. .화제던지기와 광고 #33/#31/#26 확인.', priority: 'urgent', col: 'doing', roomId: 'r-herin', tag: '해린봇', due: '', agent: 'muse', status: 'work', external: true },
       { id: 'c-herin2', title: '해린봇 69a7327 CI 통과', desc: '2,867개 테스트 통과 (run 49070364460, 4m22s). 집 PC 반영 전 단계.', priority: 'mid', col: 'done', roomId: 'r-herin', tag: '해린봇', due: '', agent: 'muse', status: 'done', external: true },
-      { id: 'c-nam', title: '남건욱 님 연락처 문의 응대', desc: '지원자 시트 대구 5명 중 한 분. 문의에 답하고 면접 일정을 잡습니다.', priority: 'high', col: 'doing', roomId: 'r-jetti', tag: '제티 구인', due: '', agent: 'pickle', status: 'work', external: true },
+      { id: 'c-nam', title: '남건욱 님 연락처 문의 응대', desc: '지원자 시트 대구 {대구} 중 한 분. 문의에 답하고 면접 일정을 잡습니다.', priority: 'high', col: 'doing', roomId: 'r-jetti', tag: '제티 구인', due: '', agent: 'pickle', status: 'work', external: true },
       { id: 'c-alba', title: '알바천국 기업가입 확인', desc: '제티 사업자등록(658-77-00591)으로 기업회원 가입 승인 여부 확인.', priority: 'mid', col: 'todo', roomId: 'r-jetti', tag: '제티 구인', due: '', agent: 'pickle', status: 'wait', external: true },
       { id: 'c-appl', title: '지원자 명단 {지원자} 반영', desc: '대구 {대구} · 부산 {부산}. 지원자 명단 시트와 같은 값입니다.', priority: 'mid', col: 'done', roomId: 'r-jetti', tag: '제티 구인', due: '', agent: 'pickle', status: 'done', external: true },
       { id: 'c-kmong', title: '크몽 #874457 제출 가격 선택', desc: '소액 미끼 의뢰. 제출 가격을 골라야 지원이 나갑니다.', priority: 'urgent', col: 'todo', roomId: 'r-kmong', tag: '크몽·숨고', due: '', agent: 'pickle', status: 'wait', external: true },
@@ -317,7 +317,7 @@
     floors: [
       {
         id: 7, code: '7F', name: '대표실 · 비서실', en: 'EXECUTIVE & SECRETARY', badge: '결제 2건', tone: 'pay',
-        desc: '결제·승인 안건을 모읍니다. 12월 전기세는 {전기세}로 미결제, AWS 27,451원은 납부 완료.',
+        desc: '결제·승인 안건을 모읍니다. 12월 전기세는 미결제({전기세}), AWS 27,451원은 납부 완료.',
         done: [{ t: 'AWS 27,451원 납부 확인', m: '오늘' }, { t: 'gslee0103@gmail.com 휴면 연장', m: '오늘' }],
         live: [{ t: '12월 전기세 {전기세} 결제자 지정', m: '미결제' }, { t: '10/29 78,680원 중복 확인', m: '대기' }],
         agenda: [
@@ -481,7 +481,7 @@
         render();
       })
       .catch(function () {
-        if (SRC.mode !== 'live' && SRC.mode !== 'stale') { SRC.mode = 'static'; render(); }
+        if (SRC.mode === 'live' || SRC.mode === 'stale') { SRC.mode = 'static'; SRC.at = ''; render(); }
       });
   }
 
@@ -794,7 +794,7 @@
   function cardHTML(c) {
     var p = PRI[c.priority] || PRI.mid;
     var statusMap = { wait: '대기', approve: '확인 대기', done: '완료', work: '작업 중' };
-    var h = '<div class="kcard" draggable="true" data-card="' + c.id + '" tabindex="0" role="button" aria-label="카드: ' + esc(c.title) + '">';
+    var h = '<div class="kcard" draggable="true" data-card="' + c.id + '" tabindex="0" role="button" aria-label="카드: ' + esc(lv(c.title)) + '">';
     h += '<div class="kcard-top"><span class="pri ' + p.cls + '">' + p.label + '</span>' +
       '<span class="grip">' + ic('grip', 14) + '</span>' +
       '<button class="kmore" data-act="card-menu" data-id="' + c.id + '" aria-label="카드 메뉴">' + ic('more', 15) + '</button></div>';
@@ -1126,7 +1126,9 @@
 
   function openRoomById(id) {
     if (!room(id)) return;
+    var rr = room(id);
     S.roomId = id;
+    if (rr.agent) S.mentionTo = rr.agent;
     S.view = 'room';
     S.roomTab = 'talk';
     S.navOpen = false;
@@ -1421,13 +1423,10 @@
           '\n상태: ' + r2.status + ' · 확인: ' + (r2.approve || '확인 후 진행') +
           '\n출처: ' + srcText() +
           '\n메모: ' + lv(r2.notes || '');
-        var copied = false;
-        try {
-          if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt); copied = true; }
-        } catch (err) { copied = false; }
+        // 클립보드는 피클 미니앱 화면에서 동작하지 않는다. 선택해 복사할 수 있는 글로만 보여 준다.
         openModal(mHead('요청문 복사') +
           '<div class="m-body"><div class="m-note">' +
-          (copied ? '클립보드에 넣었어요. 복사가 안 되는 화면이라면 아래 내용을 길게 눌러 복사하세요.' : '아래 내용을 길게 눌러 복사한 뒤 에이전트 앱에 붙여넣으세요.') +
+          '아래 내용을 길게 눌러 선택해 복사한 뒤 줴줴이야 채팅에 붙여넣으세요.' +
           '</div>' +
           '<div class="field"><textarea id="copyBox" readonly style="min-height:118px">' + esc(txt) + '</textarea></div>' +
           '<div class="m-note">' + esc(lv(r2.title)) + ' · ' + esc(AGENTS[r2.agent || 'dots'].name) + ' · ' + esc(srcText()) + '</div></div>' +
