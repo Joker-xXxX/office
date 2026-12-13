@@ -56,7 +56,7 @@ GREETER_SCRIPT = (
     "args = sys.argv[1:]\n"
     "if '-' in args:\n"
     "    sys.stdin.read()\n"
-    "    print('네, OFFICE CHAT의 CODEX로 참여하겠습니다.')\n"
+    "    print('네, OFFICE CHAT의 CODEX로 참여하겠습니다. GitHub 이슈를 기반으로 기술 검토, 구현, 코드 리뷰를 담당하겠습니다.')\n"
     "    sys.exit(0)\n"
     "joined = ' '.join(args)\n"
     "path = joined.rsplit(': ', 1)[-1].strip()\n"
@@ -164,12 +164,21 @@ class RunAgentTest(unittest.TestCase):
         self.assertEqual([f for f in os.listdir(self.tmp) if f.startswith("prompt-")], [])
 
     def test_greeting_only_answer_retries_with_file(self):
-        # 실제 증상(인사만 하고 끝) 재현 → 짧은 답변이면 파일 전달로 다시 시도한다
+        # 실제 증상(인사만 하고 끝) 재현 → 인사로 시작하는 답변이면 파일 전달로 다시 시도한다
         cfg = cfg_for(self._spec(["-c", GREETER_SCRIPT, "exec", "-"],
                                  fallbacks=[["-c", GREETER_SCRIPT, "exec", "{file_prompt}"]]))
         out = W.run_agent("CODEX", MULTILINE_PROMPT, cfg)
         self.assertNotIn("참여하겠습니다", out)
         self.assertIn("파일·함수 기준으로 짚어줘", out)
+
+    def test_greeting_detection(self):
+        self.assertTrue(W.looks_like_greeting(
+            "네, **OFFICE CHAT의 CODEX**로 참여하겠습니다. GitHub 이슈를 기반으로 기술 검토, 구현을 담당하겠습니다."))
+        self.assertTrue(W.looks_like_greeting("확인했습니다. GitHub 이슈 기반 회의실 'OFFICE CHAT'의 GEMINI로서 논의에 참여하겠습니다."))
+        self.assertFalse(W.looks_like_greeting(
+            "1번 안건: 초대 리워드 — 친구 초대 시 양쪽에 프리미엄 이모지 7일. 근거: 기존 결제자의 초대 전환율이 가장 높다."))
+        self.assertFalse(W.looks_like_greeting("이전 합의 유지. 다음 확인: worker.log 마지막 20줄"))
+        self.assertFalse(W.looks_like_greeting(""))
 
     def test_legacy_prompt_config_is_not_truncated_on_windows(self):
         # 집 PC에 남아 있을 수 있는 옛 config({"cmd": [..., "{prompt}"]})도 안전해야 한다

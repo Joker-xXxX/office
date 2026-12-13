@@ -75,6 +75,10 @@ ANSI_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 # GitHub 이슈에 자동으로 다는 봇 계정(chatgpt-codex-connector[bot] 등) — 표식(<!-- oc: -->)이 없어도 사용자 발언이 아니다
 BOT_LOGIN_RE = re.compile(r"\[bot\]$", re.I)
 ALLOWED_SPEAKERS = ("USER", "PICKLE", "MUSE", "CODEX", "GEMINI", "SYSTEM", "BOT")
+# 자기소개·인사로 시작하는 답(지시문이 전달되지 않았을 때의 전형적 증상)
+GREETING_RE = re.compile(
+    r"(참여하겠|확인했습니다|알겠습니다|무엇을 도와드릴|말씀해 ?주시면|말씀해 ?주세요|준비가 되었|준비되면|시작하겠습니다|기다리겠습니다)"
+)
 
 DEFAULTS = {
     "repo": "Joker-xXxX/office",
@@ -718,6 +722,15 @@ def build_invocation(args, prompt: str, prompt_file: str, file_template: str, is
     return argv, stdin_text
 
 
+def looks_like_greeting(text: str) -> bool:
+    """답이 회의 내용이 아니라 인사·자기소개로 시작하는지(프롬프트가 잘못 전달됐을 때의 증상)."""
+    lines = (text or "").strip().splitlines()
+    first = lines[0].strip() if lines else ""
+    if not first or len(first) > 200:
+        return False
+    return bool(GREETING_RE.search(first))
+
+
 def _write_prompt_file(cwd: str, agent: str, prompt: str) -> str:
     """프롬프트를 UTF-8 파일로 쓴다(CLI 가 읽을 수 있게 작업 폴더 안에). 실패하면 시스템 임시폴더로."""
     name = f"prompt-{agent.lower()}-{os.getpid()}-{int(time.time() * 1000)}.md"
@@ -784,10 +797,11 @@ def run_agent(agent: str, prompt: str, cfg: dict) -> str:
             out = clean(proc.stdout)
             err = clean(proc.stderr)
             if proc.returncode == 0 and out:
-                # 지시문이 긴데 인사만 하고 끝난 경우 → 다음 전달 방식으로 한 번 더
-                if short_retry and len(out) < short_retry and len(prompt) > 120 and idx < len(attempts) - 1:
-                    last_err = f"{agent}: 응답이 너무 짧습니다({len(out)}자) — {out[:80]}"
-                    say(f"  ↻ {agent} 응답이 너무 짧아 다른 전달 방식으로 재시도", quiet=True)
+                # 지시문이 긴데 인사·자기소개로 시작하거나 너무 짧으면 다른 전달 방식으로 한 번 더
+                suspicious = looks_like_greeting(out) or (short_retry and len(out) < short_retry)
+                if suspicious and len(prompt) > 120 and idx < len(attempts) - 1:
+                    last_err = f"{agent}: 인사·짧은 답변({len(out)}자) — {out[:80]}"
+                    say(f"  ↻ {agent} 인사만 한 답변이라 다른 전달 방식으로 재시도", quiet=True)
                     continue
                 return out
             if proc.returncode == 0 and not out:
