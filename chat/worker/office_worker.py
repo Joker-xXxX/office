@@ -317,8 +317,13 @@ def acquire_lock(path: str | None = None) -> InstanceLock:
 
 
 def lock_status(path: str | None = None) -> tuple[bool, int | None]:
-    """점검용 — 락이 잡혀 있는지만 확인하고 바로 놓는다. (실행 중 여부, PID)"""
+    """점검용 — 락이 잡혀 있는지만 확인하고 바로 놓는다. (실행 중 여부, PID)
+
+    파일이 없으면 비어 있는 것으로 본다(점검 중에 락 파일을 새로 만들지 않는다).
+    """
     target = path or lock_path()
+    if not os.path.exists(target):
+        return False, None
     try:
         fd = _lock_open(target)
     except OSError:
@@ -874,6 +879,9 @@ def main(argv=None) -> int:
             say("   같은 댓글에 두 번 답하지 않도록 새 워커는 켜지 않고 끝냅니다.")
             say("   이미 떠 있는 워커 창을 쓰시고, 정말 강제로 켜려면 --no-lock 을 붙이세요.")
             return EXIT_ALREADY_RUNNING
+        except OSError as exc:
+            # 락 파일을 만들 수 없는 폴더(권한 등) — 워커 자체는 돌 수 있으니 안내만 하고 진행한다
+            say(f"⚠ 락 파일을 만들지 못했습니다({exc}). 중복 실행 방지 없이 계속합니다.")
 
     say("=" * 58)
     say(f"OFFICE CHAT 워커 v{VERSION} 시작 · {cfg['repo']} · 라벨 {cfg['label']}")
