@@ -424,7 +424,7 @@
   }
   function srcText() {
     if (SRC.mode === 'live') return '실시간 연동' + (SRC.at ? ' · ' + SRC.at : '');
-    if (SRC.mode === 'stale') return '캐시 값' + (SRC.at ? ' · ' + SRC.at : '');
+    if (SRC.mode === 'stale') return SRC.at ? '캐시 값 · ' + SRC.at : '시트 응답 지연';
     return '정적 스냅샷 · ' + SNAP_AT + ' 기준';
   }
   function srcShort() {
@@ -454,15 +454,16 @@
         LIVE['인터넷'] = amt;
       }
     });
-    if (R.total != null) LIVE['월세합계'] = won(R.total);
-    if (R.share_total != null) LIVE['월세1인합계'] = won(R.share_total);
+    var rentItems = R.items || [];
+    if (rentItems.length && R.total != null) LIVE['월세합계'] = won(R.total);
+    if (rentItems.length && R.share_total != null) LIVE['월세1인합계'] = won(R.share_total);
     var T = W.totals || {};
     var cnt = T.count != null ? T.count : (W.calc || {}).count;
     if (cnt != null) LIVE['작업건수'] = ea(cnt);
     if (T.paytest != null) LIVE['결제테스트'] = ea(T.paytest);
     if (T.amount != null) LIVE['작업비'] = won(T.amount);
     if (W.latest_date) LIVE['작업최근'] = String(W.latest_date).slice(5).replace('-', '/');
-    if (A.total != null) LIVE['지원자'] = A.total + '명';
+    if (A.total) LIVE['지원자'] = A.total + '명';
     var reg = A.regions || {};
     if (reg['대구'] != null) LIVE['대구'] = reg['대구'] + '명';
     if (reg['부산'] != null) LIVE['부산'] = reg['부산'] + '명';
