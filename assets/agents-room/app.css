@@ -739,7 +739,8 @@ svg{display:block}
     background:var(--accent);color:#fff;font-size:8.5px;display:grid;place-items:center}
   .content{padding-bottom:0}
   .room-main{padding-bottom:0}
-  .app[data-current="office"] .m-top{display:none}
+  .app[data-current="office"] .m-top,
+  .app[data-current="kanban"] .m-top{display:none}
   .composer-wrap{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
   .kb{padding-bottom:62px}
   .vp{padding-bottom:62px}
@@ -799,7 +800,7 @@ svg{display:block}
   .kb-tools .btn.seed{padding:0 11px}
   .kb-sub{padding:10px 12px 12px;font-size:10.8px;align-items:flex-start}
   .board{padding:0 12px 78px;gap:10px;scroll-snap-type:x mandatory}
-  .col{min-width:82vw;max-width:82vw;scroll-snap-align:start;max-height:none}
+  .col{min-width:82vw;max-width:82vw;scroll-snap-align:start;max-height:none;min-height:56vh}
   .col-body{overflow:visible}
   .of-top{padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
   .of-brand{font-size:13.6px}
