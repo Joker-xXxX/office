@@ -753,7 +753,7 @@ svg{display:block}
   .floor .fb{display:none}
   .of-head{flex-wrap:wrap}
   .of-pills{margin-left:0;width:100%;padding-top:0}
-  .scene-wrap{min-height:300px;flex:0 0 auto;height:52vh}
+  .scene-wrap{min-height:0;flex:0 0 auto;height:auto;aspect-ratio:4/3;max-height:58vh;max-width:100%}
   .agenda{flex:0 0 auto;padding-bottom:4px}
   .ag-list{max-height:none;grid-template-columns:1fr}
   .of-main{min-height:0;flex:0 0 auto}
