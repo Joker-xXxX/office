@@ -45,7 +45,14 @@ chat/
     autostart/office_chat_worker.vbs  시작프로그램에 넣는 실행 파일
     config.example.json
     README.md             설치·동작 규칙·문제 해결
+    tests/                여러 줄 프롬프트·봇 댓글·턴 규칙 회귀 테스트 (python -m unittest discover -s tests)
 ```
+
+## 워커 v1.2.0 변경
+
+- 회의 지시문을 CLI **인자 대신 표준입력(stdin)** 으로 넘깁니다. Windows `.cmd` 래퍼가 여러 줄을 첫 줄에서 자르던 문제를 없앴습니다.
+- 지시문에 **인사·자기소개 금지 + 사용자 요청 전문**을 넣어, `"…로 참여하겠습니다"`만 답하던 문제를 고쳤습니다.
+- `xxx[bot]` 같은 외부 봇 댓글은 사용자 발언으로 읽지 않습니다(턴 되감김·무한 반복 방지).
 
 ## 공개 저장소 주의
 

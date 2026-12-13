@@ -8,6 +8,7 @@
   "max_total_turns": 60,
   "history_comments": 12,
   "history_chars": 5200,
+  "user_text_chars": 1600,
   "persona": {
     "CODEX": "개발·구현 담당. 코드 구조, 버그 원인, 실제로 돌아가는 구현안, 테스트 방법을 다룬다.",
     "GEMINI": "기획·마케팅·리서치 담당. 타깃·메시지·채널 판단과 근거 숫자를 붙인다."
@@ -15,15 +16,22 @@
   "agents": {
     "CODEX": {
       "enabled": true,
-      "cmd": ["codex", "exec", "--skip-git-repo-check", "{prompt}"],
-      "fallbacks": [["exec", "{prompt}"], ["{prompt}"]],
+      "_cmd_rule": "프롬프트는 인자로 넣지 않습니다. {prompt} 를 쓰면 여러 줄일 때 자동으로 파일 전달로 바뀝니다.",
+      "cmd": ["codex", "exec", "--skip-git-repo-check", "-"],
+      "fallbacks": [
+        ["exec", "--skip-git-repo-check", "{file_prompt}"],
+        ["exec", "{file_prompt}"]
+      ],
       "timeout": 300,
       "cwd": "work"
     },
     "GEMINI": {
       "enabled": true,
-      "cmd": ["gemini", "-p", "{prompt}"],
-      "fallbacks": [["--prompt", "{prompt}"]],
+      "cmd": ["gemini", "-p", "표준입력으로 받은 회의 지시문 전문을 그대로 따라 답하세요."],
+      "fallbacks": [
+        ["--prompt", "표준입력으로 받은 회의 지시문 전문을 그대로 따라 답하세요."],
+        ["-p", "{file_prompt}"]
+      ],
       "timeout": 240,
       "cwd": "work"
     }

@@ -9,3 +9,4 @@ chat/worker/worker.log.1
 chat/worker/__pycache__/
 chat/worker/worker.lock
 *.lock
+chat/worker/tests/__pycache__/

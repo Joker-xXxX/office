@@ -40,6 +40,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import unicodedata
 import urllib.error
@@ -50,7 +51,16 @@ from datetime import datetime, timezone, timedelta
 API = "https://api.github.com"
 HERE = os.path.dirname(os.path.abspath(__file__))
 KST = timezone(timedelta(hours=9))
-VERSION = "1.1.0"
+VERSION = "1.2.0"
+IS_WINDOWS = os.name == "nt"
+
+# 프롬프트 전달
+#   Windows 의 .cmd 래퍼(codex.CMD / gemini.cmd)는 여러 줄 인자를 첫 줄에서 잘라 버린다.
+#   그래서 프롬프트는 인자가 아니라 표준입력(stdin)으로 통째로 넘기고, 안 되면 UTF-8 임시 파일을 읽히는 방식으로 넘긴다.
+GEMINI_STDIN_HINT = "표준입력으로 받은 회의 지시문 전문을 그대로 따라 답하세요."
+FILE_PROMPT_TEMPLATE = (
+    "아래 파일에 이번 회의 지시문 전문이 있습니다. 그 파일을 읽고 지시대로 한국어로 답하세요: {prompt_file}"
+)
 
 # 중복 실행 방지 락
 LOCK_FILENAME = "worker.lock"
@@ -62,6 +72,9 @@ EXIT_ALREADY_RUNNING = 3
 MARKER_RE = re.compile(r"<!--\s*oc:\s*(\{.*?\})\s*-->", re.S)
 STOP_RE = re.compile(r"\[STOP\]", re.I)
 ANSI_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+# GitHub 이슈에 자동으로 다는 봇 계정(chatgpt-codex-connector[bot] 등) — 표식(<!-- oc: -->)이 없어도 사용자 발언이 아니다
+BOT_LOGIN_RE = re.compile(r"\[bot\]$", re.I)
+ALLOWED_SPEAKERS = ("USER", "PICKLE", "MUSE", "CODEX", "GEMINI", "SYSTEM", "BOT")
 
 DEFAULTS = {
     "repo": "Joker-xXxX/office",
@@ -74,6 +87,7 @@ DEFAULTS = {
     "history_comments": 12,
     "history_chars": 5200,
     "comment_char_cap": 12000,
+    "user_text_chars": 1600,
     "persona": {
         "CODEX": (
             "개발·구현 담당. 코드 구조, 버그 원인, 실제로 돌아가는 구현안, 테스트 방법을 다룬다. "
@@ -87,15 +101,23 @@ DEFAULTS = {
     "agents": {
         "CODEX": {
             "enabled": True,
-            "cmd": ["codex", "exec", "--skip-git-repo-check", "{prompt}"],
-            "fallbacks": [["exec", "{prompt}"], ["{prompt}"]],
+            # `-` 는 "프롬프트를 표준입력에서 읽어라"는 뜻(codex exec 공식 동작). 여러 줄이 잘리지 않는다.
+            "cmd": ["codex", "exec", "--skip-git-repo-check", "-"],
+            "fallbacks": [
+                ["exec", "--skip-git-repo-check", "{file_prompt}"],
+                ["exec", "{file_prompt}"],
+            ],
             "timeout": 300,
             "cwd": "work",
         },
         "GEMINI": {
             "enabled": True,
-            "cmd": ["gemini", "-p", "{prompt}"],
-            "fallbacks": [["--prompt", "{prompt}"], ["-p", "{prompt}", "--yolo"]],
+            # 제미나이는 표준입력을 --prompt 앞에 붙여 주므로, 짧은 한 줄만 -p 로 주고 본문은 stdin 으로 보낸다.
+            "cmd": ["gemini", "-p", GEMINI_STDIN_HINT],
+            "fallbacks": [
+                ["--prompt", GEMINI_STDIN_HINT],
+                ["-p", "{file_prompt}"],
+            ],
             "timeout": 240,
             "cwd": "work",
         },
@@ -469,6 +491,20 @@ class AgentError(Exception):
 
 
 # ---------------------------------------------------------------- 파싱
+def is_bot_author(c: dict) -> bool:
+    """사람이 쓴 댓글이 아니라 GitHub 봇 계정이 단 댓글인지.
+
+    `chatgpt-codex-connector[bot]`, `github-actions[bot]` 처럼 로그인이 [bot] 으로 끝나거나
+    user.type 이 Bot 이면 봇으로 본다. 이런 댓글에는 우리 표식(<!-- oc: -->)이 없어서
+    예전에는 사용자 발언으로 읽혔고, 턴 계산이 0 으로 되감기는 원인이었다.
+    """
+    user = c.get("user") or {}
+    login = str(user.get("login") or "")
+    if BOT_LOGIN_RE.search(login):
+        return True
+    return str(user.get("type") or "").strip().lower() == "bot"
+
+
 def parse_comment(c: dict) -> dict:
     body = c.get("body") or ""
     meta = {}
@@ -478,9 +514,12 @@ def parse_comment(c: dict) -> dict:
             meta = json.loads(match.group(1))
         except Exception:
             meta = {}
-    speaker = str(meta.get("s") or "USER").upper()
-    if speaker not in ("USER", "PICKLE", "MUSE", "CODEX", "GEMINI", "SYSTEM"):
-        speaker = "USER"
+        speaker = str(meta.get("s") or "USER").upper()
+        if speaker not in ALLOWED_SPEAKERS:
+            speaker = "USER"
+    else:
+        # 표식이 없는 댓글: 봇 계정이면 BOT(회의와 무관), 사람이면 USER
+        speaker = "BOT" if is_bot_author(c) else "USER"
     targets = meta.get("to") or []
     if isinstance(targets, str):
         targets = [targets]
@@ -503,13 +542,24 @@ def label_names(issue: dict) -> set:
     return {str(l.get("name", "")).lower() for l in (issue.get("labels") or [])}
 
 
+def meeting_comments(comments: list) -> list:
+    """회의에 참여하는 발언만 고른다 — 외부 봇 댓글(BOT)은 빼고 사용자·AI 발언만 남긴다."""
+    parsed = []
+    for c in comments or []:
+        item = parse_comment(c)
+        if item["speaker"] == "BOT":
+            continue
+        parsed.append(item)
+    return parsed
+
+
 # ---------------------------------------------------------------- 판단
 def decide(issue: dict, comments: list, cfg: dict) -> dict | None:
     """지금 답할 차례인지 판단한다. 답할 게 없으면 None."""
     agents_cfg = cfg["agents"]
     enabled = [name for name, spec in agents_cfg.items() if spec.get("enabled", True)]
 
-    parsed = [parse_comment(c) for c in comments]
+    parsed = meeting_comments(comments)
     if not parsed:
         return None
 
@@ -561,6 +611,15 @@ def decide(issue: dict, comments: list, cfg: dict) -> dict | None:
     }
 
 
+def strip_chrome(body: str) -> str:
+    """댓글에 붙는 화면용 장식(→ 대상 표시, `**CODEX** · 1턴`, <sub>푸터</sub>)을 떼어 낸다."""
+    body = re.sub(r"^\*\*→[^\n]*\*\*\n*", "", body or "")
+    body = re.sub(r"^\*\*[A-Z]+\*\* · [^\n]*\n*", "", body)
+    body = re.sub(r"<sub>[\s\S]*?</sub>", "", body)
+    body = re.sub(r"^\[STOP\][^\n]*\n*", "[STOP] ", body)
+    return body.strip()
+
+
 def build_prompt(issue: dict, plan: dict, cfg: dict) -> str:
     agent = plan["agent"]
     persona = cfg["persona"].get(agent, "")
@@ -574,11 +633,7 @@ def build_prompt(issue: dict, plan: dict, cfg: dict) -> str:
         else:
             who = item["speaker"]
         body = item["text"]
-        body = re.sub(r"^\*\*→[^\n]*\*\*\n*", "", body)
-        body = re.sub(r"^\*\*[A-Z]+\*\* · [^\n]*\n*", "", body)
-        body = re.sub(r"<sub>[\s\S]*?</sub>", "", body)
-        body = re.sub(r"^\[STOP\][^\n]*\n*", "[STOP] ", body)
-        body = body.strip()[:900]
+        body = strip_chrome(body)[:900]
         block = f"{who}: {body}"
         if total + len(block) > cfg["history_chars"]:
             break
@@ -586,21 +641,34 @@ def build_prompt(issue: dict, plan: dict, cfg: dict) -> str:
         total += len(block)
     history = "\n\n".join(chunks) if chunks else "(없음)"
 
-    return f"""너는 GitHub 이슈 기반 회의실 'OFFICE CHAT'의 {agent} 역할이다.
+    # 사용자가 방금 한 말은 전문을 위쪽에 그대로 보여 준다(예전에는 인자 잘림으로 첫 줄만 전달됐다)
+    request = strip_chrome(plan.get("user_text") or "")
+    if not request:
+        request = next((strip_chrome(p["text"]) for p in reversed(plan["history"]) if p["speaker"] == "USER"), "")
+    limit = int(cfg.get("user_text_chars") or 1600)
+    if len(request) > limit:
+        request = request[:limit] + "\n(이하 생략)"
+    if not request:
+        request = "(사용자 요청 본문 없음 — 아래 회의 기록의 마지막 사용자 발언을 기준으로 답한다)"
+
+    return f"""너는 GitHub 이슈 기반 회의실 'OFFICE CHAT'의 {agent} 역할이다. 지금은 {plan['turn']}번째 AI 발언 차례다.
 회의 주제: {issue.get('title', '')}
 너의 담당: {persona}
 같은 방의 다른 AI: {', '.join(others) if others else '없음'} · 사용자는 Pray(사용자).
-지금은 {plan['turn']}번째 AI 발언 차례다. 사용자 발언에 이어서 네 차례에만 말한다.
 
-[회의 기록]
+[이번에 답할 사용자 요청 — 전문]
+{request}
+
+[회의 기록 — 최근 대화]
 {history}
 
-[규칙]
-- 한국어. 결론 먼저. 12줄 이내. 불릿은 3개까지, 표는 필요할 때만 3열 이내로 하나.
-- 확인하지 않은 일을 "완료"라고 쓰지 않는다. 모르면 모른다고 쓴다.
-- 이전 발언과 겹치면 "이전 합의 유지" 한 줄로 넘긴다.
-- 마지막 줄에 다음에 확인할 것 1개(누가/무엇을)를 적는다.
-- 인사말·자기소개·메타 설명 금지. 회의 내용만.
+[지시 — 반드시 지킨다]
+1. 인사·자기소개·역할 소개 금지. "OFFICE CHAT의 ○○로 참여하겠습니다", "확인했습니다", "알겠습니다", "말씀해 주세요", "무엇을 도와드릴까요" 같은 도입 문장으로 시작하지 않는다. 첫 문장부터 위 사용자 요청의 핵심 안건에 대한 구체적 의견이다.
+2. 위 사용자 요청이 여러 항목 중 고르라고 했으면 그중에서만 고른다. 요청을 다시 묻거나 일반론으로 채우지 않는다.
+3. 한국어. 결론 먼저. 12줄 이내. 불릿은 3개까지, 표는 필요할 때만 3열 이내로 하나.
+4. 확인하지 않은 일을 "완료"라고 쓰지 않는다. 모르면 모른다고 쓴다.
+5. 이전 발언과 겹치면 "이전 합의 유지" 한 줄로 넘긴다.
+6. 마지막 줄에 다음에 확인할 것 1개(누가/무엇을)를 적는다.
 """
 
 
@@ -615,6 +683,53 @@ def workdir(cfg: dict, agent: str) -> str:
 
 def locate(name: str) -> str | None:
     return shutil.which(name)
+
+
+def build_invocation(args, prompt: str, prompt_file: str, file_template: str, is_windows: bool | None = None):
+    """시도할 인자 목록을 실제 실행 인자로 바꾸고, 표준입력으로 넘길 본문을 함께 돌려 준다.
+
+    placeholders:
+      {prompt}      프롬프트 원문을 그대로 인자에 넣기 (한 줄일 때만)
+      {prompt_file} 프롬프트를 담은 UTF-8 임시 파일의 경로
+      {file_prompt} "그 파일을 읽고 답하라" 한 줄 지시 + 파일 경로
+    세 자리표시자가 모두 없으면 프롬프트 본문을 표준입력(stdin)으로 넘긴다.
+
+    Windows 의 .cmd 래퍼는 여러 줄 인자를 첫 줄에서 잘라 버리기 때문에, 여러 줄 프롬프트는
+    인자로 넣지 않고 파일 지시 한 줄로 바꿔 넘긴다(이게 끊김의 근본 해결).
+    """
+    win = IS_WINDOWS if is_windows is None else bool(is_windows)
+    joined = [str(a) for a in args]
+    has_file = any(("{prompt_file}" in a) or ("{file_prompt}" in a) for a in joined)
+    has_inline = any("{prompt}" in a for a in joined)
+    file_line = file_template.replace("{prompt_file}", prompt_file or "")
+    multiline = "\n" in prompt.strip()
+
+    argv: list[str] = []
+    for arg in joined:
+        if "{file_prompt}" in arg:
+            arg = arg.replace("{file_prompt}", file_line)
+        if "{prompt_file}" in arg:
+            arg = arg.replace("{prompt_file}", prompt_file or "")
+        if "{prompt}" in arg:
+            arg = arg.replace("{prompt}", (file_line if (win and multiline) else prompt))
+        argv.append(arg)
+
+    stdin_text = None if (has_file or has_inline) else prompt
+    return argv, stdin_text
+
+
+def _write_prompt_file(cwd: str, agent: str, prompt: str) -> str:
+    """프롬프트를 UTF-8 파일로 쓴다(CLI 가 읽을 수 있게 작업 폴더 안에). 실패하면 시스템 임시폴더로."""
+    name = f"prompt-{agent.lower()}-{os.getpid()}-{int(time.time() * 1000)}.md"
+    for folder in (cwd, tempfile.gettempdir()):
+        path = os.path.join(folder, name)
+        try:
+            with open(path, "w", encoding="utf-8", newline="") as fh:
+                fh.write(prompt)
+            return path
+        except OSError:
+            continue
+    return ""
 
 
 def run_agent(agent: str, prompt: str, cfg: dict) -> str:
@@ -636,16 +751,18 @@ def run_agent(agent: str, prompt: str, cfg: dict) -> str:
     env.setdefault("PYTHONUTF8", "1")
     env.setdefault("NO_COLOR", "1")
     env.setdefault("TERM", "dumb")
+    file_template = str(spec.get("file_prompt") or FILE_PROMPT_TEMPLATE)
+    short_retry = int(spec.get("short_answer_chars", 60) or 0)
+    prompt_file = _write_prompt_file(cwd, agent, prompt)
 
     last_err = ""
-    for idx, args in enumerate(attempts):
-        cmd = [exe] + [str(a).replace("{prompt}", prompt) for a in args]
-        try:
-            proc = subprocess.run(
-                cmd,
+    try:
+        for idx, args in enumerate(attempts):
+            argv, stdin_text = build_invocation(args, prompt, prompt_file, file_template)
+            cmd = [exe] + [str(a) for a in argv]
+            kwargs = dict(
                 cwd=cwd,
                 env=env,
-                stdin=subprocess.DEVNULL,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 text=True,
@@ -653,28 +770,54 @@ def run_agent(agent: str, prompt: str, cfg: dict) -> str:
                 errors="replace",
                 timeout=timeout,
             )
-        except subprocess.TimeoutExpired:
-            raise AgentError(f"{agent}: {timeout}초 안에 응답이 없어 중단했습니다")
-        except OSError as exc:
-            raise AgentError(f"{agent}: 실행 실패 — {exc}")
+            if stdin_text is None:
+                kwargs["stdin"] = subprocess.DEVNULL
+            else:
+                kwargs["input"] = stdin_text
+            try:
+                proc = subprocess.run(cmd, **kwargs)
+            except subprocess.TimeoutExpired:
+                raise AgentError(f"{agent}: {timeout}초 안에 응답이 없어 중단했습니다")
+            except OSError as exc:
+                raise AgentError(f"{agent}: 실행 실패 — {exc}")
 
-        out = clean(proc.stdout)
-        err = clean(proc.stderr)
-        if proc.returncode == 0 and out:
-            return out
-        if proc.returncode == 0 and not out:
-            last_err = f"{agent}: 출력이 비어 있습니다. stderr={err[:200]}"
-        else:
-            last_err = f"{agent}: exit={proc.returncode} {err[-300:] or out[-300:]}"
+            out = clean(proc.stdout)
+            err = clean(proc.stderr)
+            if proc.returncode == 0 and out:
+                # 지시문이 긴데 인사만 하고 끝난 경우 → 다음 전달 방식으로 한 번 더
+                if short_retry and len(out) < short_retry and len(prompt) > 120 and idx < len(attempts) - 1:
+                    last_err = f"{agent}: 응답이 너무 짧습니다({len(out)}자) — {out[:80]}"
+                    say(f"  ↻ {agent} 응답이 너무 짧아 다른 전달 방식으로 재시도", quiet=True)
+                    continue
+                return out
+            if proc.returncode == 0 and not out:
+                last_err = f"{agent}: 출력이 비어 있습니다. stderr={err[:200]}"
+            else:
+                last_err = f"{agent}: exit={proc.returncode} {err[-300:] or out[-300:]}"
 
-        retryable = any(
-            word in (err + out).lower()
-            for word in ("unexpected argument", "unrecognized", "unknown", "invalid option", "usage:")
-        )
-        if idx < len(attempts) - 1 and retryable:
-            say(f"  ↻ {agent} 옵션 거부 → 다른 형식으로 재시도", quiet=True)
-            continue
-        break
+            retryable = any(
+                word in (err + out).lower()
+                for word in (
+                    "unexpected argument",
+                    "unexpected value",
+                    "unrecognized",
+                    "unknown",
+                    "invalid option",
+                    "invalid value",
+                    "usage:",
+                    "no prompt provided",
+                )
+            )
+            if idx < len(attempts) - 1 and retryable:
+                say(f"  ↻ {agent} 옵션 거부 → 다른 형식으로 재시도", quiet=True)
+                continue
+            break
+    finally:
+        if prompt_file:
+            try:
+                os.remove(prompt_file)
+            except OSError:
+                pass
     raise AgentError(last_err or f"{agent}: 알 수 없는 실패")
 
 
@@ -687,6 +830,16 @@ def post_reply(gh: GitHub, number: int, agent: str, turn: int, text: str, cfg: d
 
 
 # ---------------------------------------------------------------- 상태 출력
+def delivery_label(spec: dict) -> str:
+    """점검 표시용 — 프롬프트를 어떤 방식으로 넘기는지 한 줄로."""
+    args = [str(a) for a in (spec.get("cmd") or [])]
+    if any(("{prompt_file}" in a) or ("{file_prompt}" in a) for a in args):
+        return "파일(UTF-8 임시파일) — 여러 줄 안전"
+    if any("{prompt}" in a for a in args):
+        return "인자(구형 설정) — 여러 줄이면 자동으로 파일 전달로 바꿈"
+    return "stdin(표준입력) — 여러 줄 안전"
+
+
 def show_check(gh: GitHub, token: str, cfg: dict) -> int:
     print("=" * 58)
     print(f"OFFICE CHAT 워커 점검 · v{VERSION}")
@@ -702,6 +855,7 @@ def show_check(gh: GitHub, token: str, cfg: dict) -> int:
         exe = locate(spec["cmd"][0]) if spec.get("cmd") else None
         state = exe if exe else "❌ 못 찾음"
         print(f"{agent:<6} CLI : {state} (timeout {spec.get('timeout')}s)")
+        print(f"{'':<6} 전달 : {delivery_label(spec)}")
 
     ok = True
     if not token:
@@ -811,11 +965,12 @@ def process_issue(gh: GitHub, issue: dict, cfg: dict, dry: bool, posted: dict) -
         posted[key] = time.time()
         return False
 
-    # 게시 직전 재확인: 그 사이 새 댓글이 붙었으면 중복이므로 건너뛴다
+    # 게시 직전 재확인: 그 사이 새 (사람) 댓글이 붙었으면 중복이므로 건너뛴다.
+    # 외부 봇 댓글은 회의 발언이 아니므로 이 판단에서도 빼고 본다.
     try:
         _, latest = gh.comments(number)
-        latest = latest or []
-        if latest and parse_comment(latest[-1])["id"] != plan["last_comment_id"]:
+        fresh = meeting_comments(latest)
+        if fresh and fresh[-1]["id"] != plan["last_comment_id"]:
             say("  · 그 사이 새 댓글이 있어 이번 턴은 건너뜁니다")
             posted[key] = time.time()
             return False
