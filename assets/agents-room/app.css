@@ -788,7 +788,7 @@ svg{display:block}
   .rtab{font-size:12.2px;padding:11px 0 10px}
   .feed{padding:12px 14px 18px;gap:14px}
   .msg-text{font-size:13px}
-  .composer-wrap{padding:6px 12px calc(10px + env(safe-area-inset-bottom))}
+  .composer-wrap{padding:6px 12px calc(74px + env(safe-area-inset-bottom))}
   .composer{padding:6px 6px 6px 8px;border-radius:12px}
   .cin{font-size:13px}
   .composer-hint{display:none}
