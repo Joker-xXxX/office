@@ -193,15 +193,15 @@
         status: '진행 중', stage: 4, agent: 'pickle',
         desc: '사업자등록 제티(658-77-00591)로 대구·부산 알바를 구인합니다. 지원자 명단은 총 {지원자} · 대구 {대구} · 부산 {부산}.',
         approve: '확인 후 진행', deliver: '구글 시트 · 채팅',
-        notes: '남건욱 님 연락처 문의 응대와 알바천국 기업가입 확인이 남았습니다. 지원자 시트는 {지원자}(대구 {대구} · 부산 {부산})입니다.',
+        notes: '지원자 한 분 연락처 문의 응대와 알바천국 기업가입 확인이 남았습니다. 지원자 시트는 {지원자}(대구 {대구} · 부산 {부산})입니다.',
         messages: [
-          { id: 'm1', from: 'user', to: 'pickle', text: '송호련 님과 남건욱 님을 모두 당근 지원자 관리명단 시트에 추가해 주세요.', t: '오전 4:58' },
+          { id: 'm1', from: 'user', to: 'pickle', text: '지원자 두 분을 모두 당근 지원자 관리명단 시트에 추가해 주세요.', t: '오전 4:58' },
           { id: 'm2', from: 'user', to: 'pickle', text: '임철용 님을 당근 지원자 관리명단 시트에 추가해 주세요.', t: '오전 5:10' },
           { id: 'm3', from: 'pickle', to: 'admin', text: '세 분을 시트에 추가했습니다. 명단은 총 {지원자}(대구 {대구} · 부산 {부산})이 됐습니다.', t: '오늘' }
         ],
         activity: [
           { t: '오전 4:52', text: '구글 폼 지원자 확인', kind: '' },
-          { t: '오전 4:58', text: '송호련·남건욱 님을 시트에 추가', kind: 'acc' },
+          { t: '오전 4:58', text: '지원자 두 분을 시트에 추가', kind: 'acc' },
           { t: '오전 5:10', text: '임철용 님을 시트에 추가 · 명단 9명', kind: 'acc' }
         ],
         deliverables: [
@@ -285,7 +285,7 @@
       { id: 'c-dup', title: '10/29 생활비 중복 확인', desc: '다이소·이마트 결제가 서로 겹치는지 확인이 필요합니다.', priority: 'mid', col: 'todo', roomId: 'r-living', tag: '생활비 정산', due: '', agent: 'pickle', status: 'wait', external: true },
       { id: 'c-herin', title: '해린봇 집 PC 반영 · 실방 확인', desc: '69a7327을 집 PC에 .업데이트하고 run_forever.bat 재실행. .화제던지기와 광고 #33/#31/#26 확인.', priority: 'urgent', col: 'doing', roomId: 'r-herin', tag: '해린봇', due: '', agent: 'muse', status: 'work', external: true },
       { id: 'c-herin2', title: '해린봇 69a7327 CI 통과', desc: '2,867개 테스트 통과 (run 49070364460, 4m22s). 집 PC 반영 전 단계.', priority: 'mid', col: 'done', roomId: 'r-herin', tag: '해린봇', due: '', agent: 'muse', status: 'done', external: true },
-      { id: 'c-nam', title: '남건욱 님 연락처 문의 응대', desc: '지원자 시트 대구 {대구} 중 한 분. 문의에 답하고 면접 일정을 잡습니다.', priority: 'high', col: 'doing', roomId: 'r-jetti', tag: '제티 구인', due: '', agent: 'pickle', status: 'work', external: true },
+      { id: 'c-nam', title: '지원자 한 분 연락처 문의 응대', desc: '지원자 시트 대구 {대구} 중 한 분. 문의에 답하고 면접 일정을 잡습니다.', priority: 'high', col: 'doing', roomId: 'r-jetti', tag: '제티 구인', due: '', agent: 'pickle', status: 'work', external: true },
       { id: 'c-alba', title: '알바천국 기업가입 확인', desc: '제티 사업자등록(658-77-00591)으로 기업회원 가입 승인 여부 확인.', priority: 'mid', col: 'todo', roomId: 'r-jetti', tag: '제티 구인', due: '', agent: 'pickle', status: 'wait', external: true },
       { id: 'c-appl', title: '지원자 명단 {지원자} 반영', desc: '대구 {대구} · 부산 {부산}. 지원자 명단 시트와 같은 값입니다.', priority: 'mid', col: 'done', roomId: 'r-jetti', tag: '제티 구인', due: '', agent: 'pickle', status: 'done', external: true },
       { id: 'c-kmong', title: '크몽 #874457 제출 가격 선택', desc: '소액 미끼 의뢰. 제출 가격을 골라야 지원이 나갑니다.', priority: 'urgent', col: 'todo', roomId: 'r-kmong', tag: '크몽·숨고', due: '', agent: 'pickle', status: 'wait', external: true },
@@ -306,7 +306,7 @@
       { id: 'ib1', roomId: 'r-living', agent: 'pickle', title: '생활비 시트 확인 · 2026-12 전기세 {전기세}', desc: '미결제 상태로 올렸습니다. 결제자를 정하면 정산 완료로 바꿉니다.', t: '오늘', done: false },
       { id: 'ib2', roomId: 'r-kmong', agent: 'pickle', title: '크몽 #874457 가격 선택 대기', desc: '제출 가격을 고르면 제안을 보냅니다.', t: '오늘', done: false },
       { id: 'ib3', roomId: 'r-herin', agent: 'muse', title: '해린봇 실방 확인 · 광고 3건', desc: '69a7327을 집 PC에 올린 뒤 .화제던지기와 광고 #33/#31/#26을 확인해 주세요.', t: '오늘', done: false },
-      { id: 'ib4', roomId: 'r-jetti', agent: 'pickle', title: '제티 지원자 명단 반영 완료', desc: '총 {지원자}(대구 {대구} · 부산 {부산}) 반영했습니다. 남건욱 님 문의가 남았습니다.', t: '오늘', done: true }
+      { id: 'ib4', roomId: 'r-jetti', agent: 'pickle', title: '제티 지원자 명단 반영 완료', desc: '총 {지원자}(대구 {대구} · 부산 {부산}) 반영했습니다. 지원자 한 분 문의가 남았습니다.', t: '오늘', done: true }
     ],
     channels: {
       work: [
@@ -330,9 +330,9 @@
         id: 6, code: '6F', name: '사업실 · 구인', en: 'BUSINESS & HIRING', badge: '사업 3건', tone: 'biz',
         desc: '제티 구인과 크몽·숨고 외주를 돌립니다. 지원자 {지원자}(대구 {대구} · 부산 {부산}).',
         done: [{ t: '지원자 3명 시트 추가', m: '오늘 05:10' }, { t: '크몽·숨고 감시 유지', m: '오늘' }],
-        live: [{ t: '남건욱 님 연락처 문의', m: '진행 중' }, { t: '크몽 #874457 제출 가격', m: '대기' }],
+        live: [{ t: '지원자 한 분 연락처 문의', m: '진행 중' }, { t: '크몽 #874457 제출 가격', m: '대기' }],
         agenda: [
-          { id: 'a61', title: '남건욱 님 연락처 문의 응대', tag: '구인', tone: 'biz', due: '진행 중', done: false },
+          { id: 'a61', title: '지원자 한 분 연락처 문의 응대', tag: '구인', tone: 'biz', due: '진행 중', done: false },
           { id: 'a62', title: '알바천국 기업가입 확인', tag: '구인', tone: 'biz', due: '대기', done: false },
           { id: 'a63', title: '크몽 #874457 제출 가격 선택', tag: '외주', tone: 'biz', due: '대기', done: false }
         ]
@@ -401,7 +401,7 @@
     '지원자': '9명', '대구': '5명', '부산': '4명',
     '작업건수': '6,277건', '작업비': '—', '결제테스트': '198건', '작업최근': '12/12'
   };
-  var SRC = { mode: 'static', at: '', raw: null };
+  var SRC = { mode: 'static', at: '', raw: null, redacted: false };
   var SNAP_AT = '12-13';
 
   function lv(t) {
@@ -423,6 +423,7 @@
     return (h < 10 ? '0' + h : h) + ':' + (m < 10 ? '0' + m : m);
   }
   function srcText() {
+    if (SRC.redacted) return '금액 숨김' + (SRC.at ? ' · ' + SRC.at : '');
     if (SRC.mode === 'live') return '실시간 연동' + (SRC.at ? ' · ' + SRC.at : '');
     if (SRC.mode === 'stale') return SRC.at ? '캐시 값 · ' + SRC.at : '시트 응답 지연';
     return '정적 스냅샷 · ' + SNAP_AT + ' 기준';
@@ -436,6 +437,7 @@
 
   function applyLive(d) {
     if (!d || !d.source) return false;
+    SRC.redacted = !!d.redacted;
     var L = d.living || {}, R = d.rent || {}, W = d.work || {}, A = d.applicants || {};
     if (L.total != null) LIVE['생활비총'] = won(L.total);
     if (L.one_third != null) LIVE['생활비1인'] = won(L.one_third);
