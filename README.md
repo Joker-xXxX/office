@@ -31,6 +31,14 @@
 - 지시 콘솔은 `office-chat` 라벨 이슈에 `<!-- oc:{s:USER,max,to} -->` 표식을 붙여 만들어, 집 PC `office_worker.py` v1.3.0이 그대로 감지합니다. `승인 대기 등록`은 `max:0` + `needs-approval`라서 승인 전에는 자동 응답하지 않습니다.
 - 공개 저장소입니다. 콘솔 경고 배너와 전화번호·이메일·주민번호·카드번호 패턴 가드가 있습니다.
 
+### 피클 미니앱 (2026-12-23 추가)
+
+- 새 전용 미니앱 **AI-HQ 코지 오피스 v2**: `dd638903-3993-4e8c-9d9d-94270d95b3e7`
+  - 원본: `work/mini-apps/cozy-office/` (`index.html`·`app.css`·`app.js`·`cozy-office-bg.webp`·`icon-180.png`·`app.py`)
+  - 미니앱은 바깥 네트워크에 닿지 못하므로 `app.py`가 `/api/gh/...`로 GitHub REST를 허용 경로만 골라 대신 호출합니다.
+    토큰은 페이지가 매 요청 `X-GitHub-Token` 헤더로 넘기는 값만 쓰고 서버에 저장하지 않습니다.
+  - 기존 **Agents Room · AI Office** 미니앱(`e2766f96-7397-4e4a-98ff-42ba0c30320d`)과 그 저장값은 그대로 둡니다(손대지 않음).
+
 ---
 
 ## 이전 Agents Room · AI Office (백업: `index.prev-2026-12-23.html`)

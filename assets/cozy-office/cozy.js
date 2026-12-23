@@ -643,7 +643,7 @@
     var box = $('zoneButtons'); if (!box) return;
     var html = '';
     ZONE_ORDER.forEach(function (id) {
-      var z = ZONES[id], n = zoneCount(id);
+      var z = ZONES[id], n = S.analyzed.length ? zoneCount(id) : '–';
       html += '<button type="button" class="zbtn' + (S.ui.zone === id ? ' on' : '') + '" data-zone="' + id + '" style="--zc:' + z.color + '" title="' + esc(z.name + ' · ' + z.desc) + '">' +
         '<span class="zk">' + id + '</span><span class="zn">' + esc(z.name) + '</span><span class="zc">' + n + '</span></button>';
     });
