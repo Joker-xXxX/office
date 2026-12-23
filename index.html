@@ -3,18 +3,168 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#0a0b10" />
-<meta name="description" content="Agents Room · AI Office — 해린봇·제티 구인·생활비/작업비 시트·크몽 감시·Storytoob 안건을 실제 데이터로 보는 화면" />
-<title>Agents Room · AI Office</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%237c5cfa'/%3E%3Cpath d='M30 38c0-6 5-11 11-11h18c6 0 11 5 11 11v10c0 6-5 11-11 11H47L35 70l2-11h-2c-3 0-5-2-5-5z' fill='white'/%3E%3C/svg%3E" />
-<link rel="stylesheet" href="assets/agents-room/app.css?v=24" />
+<meta name="theme-color" content="#131009" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="코지 오피스" />
+<meta name="format-detection" content="telephone=no" />
+<meta name="description" content="AI-HQ 코지 오피스 v2 — 피클·Codex·Gemini·Muse 4인 사무실과 GitHub 이슈·댓글 실시간 업무·승인 콘솔" />
+<title>AI-HQ 코지 오피스 v2</title>
+<link rel="apple-touch-icon" href="assets/cozy-office/icon-180.png" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23ff9db6'/%3E%3Cpath d='M30 34h40v9H46l22 26H57L38 46v23H30z' fill='%232a1a12'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="assets/cozy-office/cozy.css?v=1" />
 </head>
-<body>
-<div id="app" class="app"></div>
-<noscript>이 화면은 JavaScript가 필요합니다.</noscript>
-<template id="promptTpl"><a class="btn primary plink" href="prompt:Agents Room에 남긴 메모를 확인해서 이어서 처리해줘">줴줴이야에게 보내기</a></template>
-<template id="promptStatusTpl"><a class="btn plink" href="prompt:Agents Room 작업방 진행 상황을 실제 시트 기준으로 확인해줘">진행 상황 확인</a></template>
-<script src="assets/agents-room/scene.js?v=24"></script>
-<script src="assets/agents-room/app.js?v=24"></script>
+<body data-bg="assets/cozy-office/cozy-office-bg.webp" data-mtab="office">
+<div id="app" class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">🏢</span>
+      <div class="brand-t">
+        <h1>AI-HQ 코지 오피스 <span class="ver">v2</span></h1>
+        <div class="statusline"><span id="liveDot" class="dot"></span><span id="liveText">GitHub 연결 중…</span></div>
+      </div>
+    </div>
+    <div class="topctl" role="toolbar" aria-label="오피스 설정과 이동">
+      <button id="btnLight" class="tbtn" type="button" title="조명: 자동 → 낮 → 밤">조명: 자동</button>
+      <button id="btnCollision" class="tbtn" type="button" aria-pressed="false" title="충돌박스 표시">충돌박스</button>
+      <button id="btnSound" class="tbtn" type="button" aria-pressed="false" title="효과음 (기본 꺼짐)">효과음</button>
+      <button id="btnRefresh" class="tbtn" type="button" title="GitHub에서 다시 불러오기">↻ 새로고침</button>
+      <a class="tlink" href="chat/">회의실</a>
+      <a class="tlink" href="pray-office.html">이전 대시보드</a>
+    </div>
+  </header>
+
+  <nav class="mtabs" id="mtabs" aria-label="화면 전환">
+    <button class="mtab on" type="button" data-mtab="office">사무실</button>
+    <button class="mtab" type="button" data-mtab="work">업무·승인 <span class="mbadge" id="mBadge">–</span></button>
+    <button class="mtab" type="button" data-mtab="cmd">지시</button>
+  </nav>
+
+  <main class="layout">
+    <section class="left" aria-label="코지 사무실">
+      <div class="stage">
+        <canvas id="officeCanvas" aria-label="4인 코지 오피스 아이소메트릭 사무실"></canvas>
+        <div class="stage-tag">60fps · 아이소메트릭 · Y-sorting · NavGraph</div>
+      </div>
+
+      <div class="zonebar">
+        <div class="zb-head">
+          <span class="sec-t">존(A~F) 빠른 이동</span>
+          <span class="zb-hint">구역을 누르면 해당 구역 하이라이트 · 카메라 포커스 · 오른쪽 목록 연동</span>
+        </div>
+        <div class="zbtns" id="zoneButtons"></div>
+      </div>
+
+      <div class="cards" id="aiCards" aria-label="4인 캐릭터 디렉팅 카드"></div>
+    </section>
+
+    <section class="right" aria-label="업무 · 승인 · 지시">
+      <div class="right-main">
+        <div class="counters" id="counters" role="group" aria-label="업무 카운터">
+          <button class="counter" type="button" data-counter="all"><span class="cn" id="cAll">–</span><span class="cl">전체</span></button>
+          <button class="counter c-done" type="button" data-counter="done"><span class="cn" id="cDone">–</span><span class="cl">완료</span></button>
+          <button class="counter" type="button" data-counter="progress"><span class="cn" id="cProgress">–</span><span class="cl">진행·대기</span></button>
+          <button class="counter c-approval" type="button" data-counter="approval"><span class="cn" id="cApproval">–</span><span class="cl">승인 대기</span></button>
+        </div>
+
+        <div class="panel">
+          <div class="ahead">
+            <div class="ahead-l">
+              <span class="aico" id="ahDot"></span>
+              <div style="min-width:0">
+                <div class="ah-name" id="ahName">전체 담당자</div>
+                <div class="ah-role" id="ahRole">GitHub 이슈 실시간</div>
+              </div>
+            </div>
+            <span class="badge muted" id="ahBadge">–</span>
+          </div>
+          <div class="rtabs" role="tablist" aria-label="업무 탭">
+            <button class="rtab on" type="button" id="tabAll" role="tab" aria-selected="true">전체 업무</button>
+            <button class="rtab" type="button" id="tabApproval" role="tab" aria-selected="false">승인 대기 <span class="n" id="tabApprovalN">–</span></button>
+          </div>
+          <div class="worklist" id="worklist" aria-label="업무 목록"></div>
+        </div>
+
+        <div class="panel viewer" id="viewer" aria-live="polite"></div>
+      </div>
+
+      <section class="panel console" id="console" aria-label="실전 업무 지시 콘솔">
+        <h2>⚡ 실전 업무 지시 콘솔</h2>
+        <div class="warn">⚠ 공개 저장소입니다. 이름·전화번호·금액·비밀번호 등 개인정보는 입력하지 마세요.</div>
+        <div class="crow">
+          <label class="cfield"><span>담당 AI</span>
+            <select id="cmdTo">
+              <option value="CODEX">@CODEX · Codex (아스트라)</option>
+              <option value="GEMINI">@GEMINI · Gemini (제미)</option>
+              <option value="PICKLE">@PICKLE · 줴줴 (피클)</option>
+              <option value="MUSE">@MUSE · Muse (뮤즈)</option>
+              <option value="ALL">@전체 · 4인 모두</option>
+            </select>
+          </label>
+          <label class="cfield"><span>실행 모드</span>
+            <select id="cmdMode">
+              <option value="auto">자동응답(텍스트)</option>
+              <option value="approval">승인 대기 등록</option>
+            </select>
+          </label>
+        </div>
+        <div class="crow">
+          <span class="clabel" style="flex:0 0 100%;margin-bottom:-2px">보낼 곳</span>
+          <div class="ctargets" id="cmdTargets">
+            <button type="button" class="ctgt on" data-tgt="new">새 [지시] 이슈</button>
+            <button type="button" class="ctgt" data-tgt="comment">선택 이슈 댓글</button>
+          </div>
+        </div>
+        <textarea id="cmdText" rows="3" maxlength="4000" placeholder="예: 오늘 진행 현황 3줄 요약과 우선순위 2가지 정리" aria-label="지시 내용"></textarea>
+        <div class="cguard info" id="cmdHint">@CODEX · @GEMINI는 집 PC 워커가 자동 응답 · @PICKLE · @MUSE는 수동 공유</div>
+        <div class="cguard" id="cmdGuard" hidden></div>
+        <div class="cactions">
+          <button id="btnSend" class="btn-send" type="button">실제 업무 전송</button>
+          <button id="btnClear" class="btn-ghost" type="button">비우기</button>
+        </div>
+        <div class="cfoot">
+          <span id="syncText">동기화 –</span>
+          <span><button id="btnSettings" class="btn-ghost" type="button">⚙ 설정(PAT)</button></span>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>데이터: <b>Joker-xXxX/office</b> GitHub 이슈·댓글 실시간 · 숫자는 전부 API에서 계산</span>
+    <span><a href="index.prev-2026-12-23.html">이전 Agents Room (백업)</a> · <a href="chat/">회의실</a> · <a href="pray-office.html">이전 대시보드</a></span>
+  </footer>
+</div>
+
+<div class="modal" id="settings" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <div class="mh">
+      <h2 id="setTitle">⚙ GitHub 설정 (PAT)</h2>
+      <button id="setClose" class="xbtn" type="button" aria-label="닫기">✕</button>
+    </div>
+    <p class="mdesc">토큰은 <b>이 브라우저 localStorage에만</b> 저장돼요. 저장소·서버에는 절대 올라가지 않아요.</p>
+    <ol class="msteps">
+      <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Fine-grained PAT 만들기 ↗</a></li>
+      <li>Repository access → <b>Only select repositories</b> → <code>office</code></li>
+      <li>Permissions → <b>Issues: Read and write</b> (나머지는 비움)</li>
+    </ol>
+    <div class="mguard" id="setGuard" hidden></div>
+    <label class="mlabel" for="patInput">GitHub 토큰 (PAT)</label>
+    <input id="patInput" class="minput" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_… 또는 ghp_…" />
+    <div class="mstatus" id="patStatus">저장된 토큰 없음</div>
+    <div class="mbtns">
+      <button id="patCheck" class="btn-ghost" type="button">연결 확인</button>
+      <button id="patSave" class="btn-send" type="button">저장</button>
+      <button id="patDel" class="btn-ghost danger" type="button">삭제</button>
+    </div>
+    <p class="mnote">토큰 없이도 공개 이슈 읽기는 되지만 시간당 60회로 제한돼요. 토큰을 넣으면 5,000회/시간으로 늘고, 승인·지시 전송이 켜져요.</p>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="assets/cozy-office/cozy.js?v=1"></script>
 </body>
 </html>

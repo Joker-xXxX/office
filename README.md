@@ -1,15 +1,46 @@
-# Agents Room · AI Office
+# AI-HQ 코지 오피스 v2 · Agents Room · AI Office
+
+**루트 페이지(`index.html`)는 2026-12-23부터 AI-HQ 코지 오피스 v2입니다.**
+피클(줴줴)·Codex(아스트라)·Gemini(제미)·Muse(뮤즈) 4인 캐릭터가 아이소메트릭 코지 사무실(존 A~F)을
+걸어 다니고, 오른쪽 패널에서 `Joker-xXxX/office` GitHub 이슈·댓글을 실시간으로 읽어
+업무 카운터 · 결과 전문 · 승인/반려 · 실전 업무 지시 콘솔을 제공합니다.
+
+- 페이지: <https://joker-xxxx.github.io/office/>
+- 이전 Agents Room · AI Office 백업(그대로 열립니다): <https://joker-xxxx.github.io/office/index.prev-2026-12-23.html>
+- 더 이전 백업: `index.prev-2026-12-13.html`
+- 이전 Pray Office 현황판: <https://joker-xxxx.github.io/office/pray-office.html>
+- 회의실(OFFICE CHAT): <https://joker-xxxx.github.io/office/chat/> · Storytoob 지도: <https://joker-xxxx.github.io/office/storytoob/>
+
+## 코지 오피스 v2 (`index.html` + `assets/cozy-office/`)
+
+| 요소 | 내용 |
+| --- | --- |
+| 상단 바 | `AI-HQ 코지 오피스 v2` 배지 · GitHub 연결 상태(실시간/캐시/오류 정직 표시) · 조명(자동/낮/밤) · 충돌박스 · 효과음(Web Audio, 기본 꺼짐) · 새로고침 · 회의실 · 이전 대시보드 |
+| 사무실 캔버스 | 생성 배경 `assets/cozy-office/cozy-office-bg.webp` 위에 60fps(rAF) 캔버스, 존 A~F(업무·회의·중앙 이동·휴식·지원·출입), NavGraph + Y-sorting + 충돌/끼임 방지 + 말풍선 |
+| 4인 캐릭터 | 줴줴(피클) 핑크·안경/서류첩 · Codex(아스트라) 차콜/블루·헤드셋 · Gemini(제미) 옐로우·비타민 음료/노트 · Muse(뮤즈) 라벤더/민트·노트/배낭 |
+| 존 빠른 이동 | A~F 버튼의 숫자는 실제 GitHub 이슈에서 계산. 누르면 구역 하이라이트·카메라 포커스·오른쪽 목록 연동 |
+| 디렉팅 카드 | 색·소품, 대기/업무 말풍선, 보행 모션, 현재 상태 점/배지. 카드를 누르면 그 담당이 관여한 이슈만 필터 |
+| 카운터 | 전체 / 완료 / 진행·대기 / 승인 대기 — 전부 GitHub API 데이터로만 계산(데모 숫자 없음) |
+| 결과 전문 뷰어 | 이슈 본문 + 댓글 스레드 마크다운/표 렌더링, 생성·수정 시각 KST, GitHub 원문 링크 |
+| 승인 / 반려 | 승인 대기 이슈에 `✅ 승인` / `⛔ 반려` → PAT 있을 때만 `[APPROVED]`/`[REJECTED]` 코멘트 + `approved`/`rejected` 라벨 전송 |
+| 실전 업무 지시 콘솔 | 담당 AI(@CODEX·@GEMINI·@PICKLE·@MUSE·@전체) · 실행 모드(자동응답/승인 대기 등록) · 새 `[지시]` 이슈 또는 선택 이슈 댓글 · PAT 없으면 전송하지 않고 설정 안내 |
+| 설정(PAT) | 토큰은 브라우저 `localStorage`(`agentsroom.gh_pat.v1`)에만 저장. 레포에는 절대 넣지 않음 |
+| 모바일 | 390px 폭에서 상단 탭 `사무실` / `업무·승인` / `지시`로 나뉘며 가로 스크롤·겹침 없음 |
+
+- 데이터 소스: `GET /repos/Joker-xXxX/office/issues?state=all` + 이슈별 댓글 API. 토큰이 없으면 비인증(60회/시간)이라 자동 갱신을 5분으로 늦춥니다.
+- 지시 콘솔은 `office-chat` 라벨 이슈에 `<!-- oc:{s:USER,max,to} -->` 표식을 붙여 만들어, 집 PC `office_worker.py` v1.3.0이 그대로 감지합니다. `승인 대기 등록`은 `max:0` + `needs-approval`라서 승인 전에는 자동 응답하지 않습니다.
+- 공개 저장소입니다. 콘솔 경고 배너와 전화번호·이메일·주민번호·카드번호 패턴 가드가 있습니다.
+
+---
+
+## 이전 Agents Room · AI Office (백업: `index.prev-2026-12-23.html`)
 
 실제로 돌아가는 담당(줴줴이야 · 해린봇 · 쿠마몬봇 · 크몽·정산 워커)의 **작업방**, **칸반 보드**,
-**7층 AI 오피스**를 한 화면에 담은 통합 웹앱입니다. 화면의 안건·카드·층은 지금 진행 중인 일
+**7층 AI 오피스**를 한 화면에 담았던 통합 웹앱입니다. 화면의 안건·카드·층은 12-14 시점 진행 중인 일
 (해린봇 69a7327, 제티 구인, 생활비·작업비 시트, 크몽 감시, Storytoob, AWS)입니다.
 정적 페이지는 마지막 배포 시점 값(정적 스냅샷)을 보여 주고, 피클 미니앱에는 구글 시트를 읽는
 백엔드(`app.py`)가 붙어 있어 열 때마다 `실시간 연동` 값으로 바뀝니다. 바꾼 내용은 브라우저
 `localStorage`에 남습니다.
-
-- 페이지: <https://joker-xxxx.github.io/office/>
-- 이전 Pray Office 현황판(그대로 열립니다): <https://joker-xxxx.github.io/office/pray-office.html>
-- 이전 버전 백업: `index.prev-2026-12-13.html`
 
 ## 화면
 
